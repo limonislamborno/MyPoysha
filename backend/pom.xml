@@ -15,7 +15,7 @@
 	<description>MyPoysha Backend</description>
 	<properties>
 		<java.version>25</java.version>
-		<lombok.version>1.18.36</lombok.version>
+		<lombok.version>1.18.40</lombok.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -85,6 +85,7 @@
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-compiler-plugin</artifactId>
+				<version>3.15.0</version>
 				<configuration>
 					<annotationProcessorPaths>
 						<path>
