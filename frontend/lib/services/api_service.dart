@@ -8,8 +8,8 @@ class ApiService {
 
   ApiService()
       : _dio = Dio(BaseOptions(
-          // Use 127.0.0.1 for Web/Desktop, 10.0.2.2 for Android Emulator
-          baseUrl: kIsWeb ? 'http://127.0.0.1:8080/api' : 'http://10.0.2.2:8080/api',
+          // Use 127.0.0.1 for Web/Desktop, PC's local IP (192.168.0.110) for Android physical device/emulator
+          baseUrl: kIsWeb ? 'http://127.0.0.1:8080/api' : 'http://192.168.0.110:8080/api',
           connectTimeout: const Duration(seconds: 10),
           receiveTimeout: const Duration(seconds: 10),
         )) {
