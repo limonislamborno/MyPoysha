@@ -8,8 +8,11 @@ class ApiService {
 
   ApiService()
       : _dio = Dio(BaseOptions(
-          // Use 127.0.0.1 for Web/Desktop, PC's local IP (192.168.0.110) for Android physical device/emulator
-          baseUrl: kIsWeb ? 'http://127.0.0.1:8080/api' : 'http://192.168.0.110:8080/api',
+          // --- For Local Testing ---
+          // baseUrl: kIsWeb ? 'http://127.0.0.1:8080/api' : 'http://192.168.0.110:8080/api',
+
+          // --- For Production (Render) ---
+          baseUrl: 'https://mypoysha.onrender.com/api',
           connectTimeout: const Duration(seconds: 10),
           receiveTimeout: const Duration(seconds: 10),
         )) {
