@@ -198,8 +198,14 @@ class PdfReportService {
       ),
     );
 
+    final monthYearName = parsedMonth != null
+        ? DateFormat('MMMM_yyyy').format(parsedMonth)
+        : month;
+    final currentTimeStr = DateFormat('hh-mm-a').format(DateTime.now());
+    final fileName = 'MyPoysha_Statement_${monthYearName}_$currentTimeStr.pdf';
+
     await Printing.layoutPdf(
-      name: 'MyPoysha_Statement_$month.pdf',
+      name: fileName,
       onLayout: (format) async => doc.save(),
     );
   }
