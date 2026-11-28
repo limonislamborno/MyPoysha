@@ -38,6 +38,9 @@ class MyPoyshaApp extends StatelessWidget {
       theme: ThemeData(
         useMaterial3: true,
         textTheme: GoogleFonts.hindSiliguriTextTheme(),
+        progressIndicatorTheme: const ProgressIndicatorThemeData(
+          color: AppColors.gold,
+        ),
         pageTransitionsTheme: const PageTransitionsTheme(
           builders: {
             TargetPlatform.android: CupertinoPageTransitionsBuilder(),
@@ -101,10 +104,18 @@ class _InitialAuthWrapperState extends ConsumerState<InitialAuthWrapper> {
   @override
   Widget build(BuildContext context) {
     if (_isChecking) {
-      return const Scaffold(
-        backgroundColor: Color(0xFF2A1240),
-        body: Center(
-          child: CircularProgressIndicator(color: AppColors.gold),
+      return Scaffold(
+        body: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF2A1240), Color(0xFF5A2A6B), Color(0xFF8F3F63), Color(0xFFC9683F)],
+            ),
+          ),
+          child: const Center(
+            child: CircularProgressIndicator(color: AppColors.gold),
+          ),
         ),
       );
     }

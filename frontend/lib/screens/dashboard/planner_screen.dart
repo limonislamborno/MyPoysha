@@ -111,6 +111,18 @@ class PlannerScreen extends ConsumerWidget {
                                   GestureDetector(
                                     onTap: () async {
                                       if (planId.isEmpty) return;
+                                      final confirmed = await UiUtils.showConfirmDialog(
+                                        context: context,
+                                        title: lang == 'bn' ? 'পরিকল্পনা মুছুন' : 'Delete Plan',
+                                        message: lang == 'bn' ? 'আপনি কি নিশ্চিত যে এই পরিকল্পনাটি মুছে ফেলতে চান?' : 'Are you sure you want to delete this plan?',
+                                        subtitle: plan['text'] ?? '',
+                                        icon: LucideIcons.trash2,
+                                        iconColor: const Color(0xFFFF6F61),
+                                        confirmText: AppTranslations.t('confirm', lang),
+                                        cancelText: AppTranslations.t('cancel', lang),
+                                        confirmColor: const Color(0xFFE53935),
+                                      );
+                                      if (confirmed != true) return;
                                       try {
                                         await ref.read(apiServiceProvider).deletePlan(planId);
                                         ref.invalidate(plansProvider);
@@ -124,7 +136,9 @@ class PlannerScreen extends ConsumerWidget {
                                         }
                                       } catch (e) {
                                         if (context.mounted) {
-                                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+                                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                                            content: Text(lang == 'bn' ? 'মুছে ফেলতে ব্যর্থ হয়েছে' : 'Failed to delete plan'),
+                                          ));
                                         }
                                       }
                                     },
@@ -146,7 +160,12 @@ class PlannerScreen extends ConsumerWidget {
               );
             },
             loading: () => const Center(child: CircularProgressIndicator(color: AppColors.gold)),
-            error: (err, stack) => Center(child: Text('Error: $err', style: const TextStyle(color: Colors.red))),
+            error: (err, stack) => Center(
+              child: Text(
+                AppTranslations.t('noPlans', lang),
+                style: const TextStyle(color: Colors.white70),
+              ),
+            ),
           ),
         ),
       ],

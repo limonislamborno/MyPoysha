@@ -40,9 +40,10 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
       }
     } catch (e) {
       if (mounted) {
+        final lang = ref.read(languageProvider);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error: ${e.toString()}'),
+            content: Text(lang == 'bn' ? 'স্ট্যাটাস আপডেট করতে ব্যর্থ হয়েছে' : 'Failed to update user status'),
             backgroundColor: Colors.red.shade700,
           ),
         );
@@ -58,60 +59,16 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
 
   Future<void> _confirmDeleteUserData(String userId, String email) async {
     final lang = ref.read(languageProvider);
-    final confirmed = await showDialog<bool>(
+    final confirmed = await UiUtils.showConfirmDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF2E1538),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: Colors.white24),
-        ),
-        title: Row(
-          children: [
-            const Icon(LucideIcons.triangleAlert, color: Color(0xFFFF6B6B), size: 22),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                AppTranslations.t('deleteUserData', lang),
-                style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-            ),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              email,
-              style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.bold, fontSize: 14),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              AppTranslations.t('deleteDataConfirm', lang),
-              style: const TextStyle(color: Colors.white70, fontSize: 13),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(
-              AppTranslations.t('cancel', lang),
-              style: const TextStyle(color: Colors.white60),
-            ),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFE53935),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-            ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(AppTranslations.t('confirm', lang)),
-          ),
-        ],
-      ),
+      title: AppTranslations.t('deleteUserData', lang),
+      message: AppTranslations.t('deleteDataConfirm', lang),
+      subtitle: email,
+      icon: LucideIcons.triangleAlert,
+      iconColor: const Color(0xFFFF6B6B),
+      confirmText: AppTranslations.t('confirm', lang),
+      cancelText: AppTranslations.t('cancel', lang),
+      confirmColor: const Color(0xFFE53935),
     );
 
     if (confirmed == true) {
@@ -138,9 +95,10 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
         }
       } catch (e) {
         if (mounted) {
+          final lang = ref.read(languageProvider);
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Error: ${e.toString()}'),
+              content: Text(lang == 'bn' ? 'ডেটা রিসেট করতে ব্যর্থ হয়েছে' : 'Failed to reset user data'),
               backgroundColor: Colors.red.shade700,
             ),
           );
@@ -157,61 +115,16 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
 
   Future<void> _confirmDeleteUser(String userId, String email) async {
     final lang = ref.read(languageProvider);
-
-    final confirmed = await showDialog<bool>(
+    final confirmed = await UiUtils.showConfirmDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF2E1538),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: Color(0xFFFF5252), width: 1.2),
-        ),
-        title: Row(
-          children: [
-            const Icon(LucideIcons.userMinus, color: Color(0xFFFF5252), size: 22),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                AppTranslations.t('deleteUser', lang),
-                style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-            ),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              email,
-              style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.bold, fontSize: 14),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              AppTranslations.t('deleteUserConfirm', lang),
-              style: const TextStyle(color: Colors.white70, fontSize: 13),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(
-              AppTranslations.t('cancel', lang),
-              style: const TextStyle(color: Colors.white60),
-            ),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFD32F2F),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-            ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(AppTranslations.t('confirm', lang)),
-          ),
-        ],
-      ),
+      title: AppTranslations.t('deleteUser', lang),
+      message: AppTranslations.t('deleteUserConfirm', lang),
+      subtitle: email,
+      icon: LucideIcons.userMinus,
+      iconColor: const Color(0xFFFF5252),
+      confirmText: AppTranslations.t('confirm', lang),
+      cancelText: AppTranslations.t('cancel', lang),
+      confirmColor: const Color(0xFFD32F2F),
     );
 
     if (confirmed == true) {
@@ -238,9 +151,10 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
         }
       } catch (e) {
         if (mounted) {
+          final lang = ref.read(languageProvider);
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Error: ${e.toString()}'),
+              content: Text(lang == 'bn' ? 'ডেটা রিসেট করতে ব্যর্থ হয়েছে' : 'Failed to reset user data'),
               backgroundColor: Colors.red.shade700,
             ),
           );
@@ -408,7 +322,7 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
                           const Icon(LucideIcons.triangleAlert, color: Color(0xFFFF6B6B), size: 40),
                           const SizedBox(height: 12),
                           Text(
-                            'Error: ${err.toString()}',
+                            lang == 'bn' ? 'ব্যবহারকারীদের তথ্য লোড করা যায়নি' : 'Unable to load users',
                             textAlign: TextAlign.center,
                             style: const TextStyle(color: Colors.white70),
                           ),

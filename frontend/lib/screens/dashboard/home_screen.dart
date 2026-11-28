@@ -28,7 +28,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  static const List<String> _tabs = ['home', 'txns', 'loans', 'reports', 'planner', 'admin'];
+  static const List<String> _tabs = ['home', 'txns', 'loans', 'reports'];
   late PageController _pageController;
   int _currentIndex = 0;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
@@ -85,8 +85,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         const _KeepAliveWrapper(child: TransactionsScreen()),
         const _KeepAliveWrapper(child: LoansScreen()),
         const _KeepAliveWrapper(child: ReportsScreen()),
-        const _KeepAliveWrapper(child: PlannerScreen()),
-        const _KeepAliveWrapper(child: AdminConsoleScreen()),
       ],
     );
   }
@@ -153,6 +151,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 title: Text(AppTranslations.t('logout', lang), style: const TextStyle(color: Color(0xFFFF9B8E), fontSize: 14)),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 onTap: () async {
+                  final confirmed = await UiUtils.showConfirmDialog(
+                    context: context,
+                    title: AppTranslations.t('logout', lang),
+                    message: lang == 'bn' ? 'আপনি কি নিশ্চিত যে লগআউট করতে চান?' : 'Are you sure you want to log out?',
+                    icon: LucideIcons.logOut,
+                    iconColor: const Color(0xFFFF9B8E),
+                    confirmText: AppTranslations.t('logout', lang),
+                    cancelText: AppTranslations.t('cancel', lang),
+                    confirmColor: const Color(0xFFE53935),
+                  );
+                  if (confirmed != true) return;
                   await ref.read(authServiceProvider).logout();
                   if (context.mounted) {
                     Navigator.of(context).pushAndRemoveUntil(
@@ -290,8 +299,58 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       tileColor: isActive ? AppColors.gold.withOpacity(0.18) : Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       onTap: () {
-        _onTabSelected(tabKey);
         Navigator.pop(context); // Close drawer
+        if (tabKey == 'planner') {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => Scaffold(
+                appBar: AppBar(
+                  title: Text(AppTranslations.t('navPlanner', lang), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  backgroundColor: const Color(0xFF2A1240),
+                  elevation: 0,
+                  iconTheme: const IconThemeData(color: Colors.white),
+                ),
+                body: Container(
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFF2A1240), Color(0xFF5A2A6B), Color(0xFF8F3F63), Color(0xFFC9683F)],
+                    ),
+                  ),
+                  child: const SafeArea(child: PlannerScreen()),
+                ),
+              ),
+            ),
+          );
+        } else if (tabKey == 'admin') {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => Scaffold(
+                appBar: AppBar(
+                  title: Text(AppTranslations.t('adminConsole', lang), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  backgroundColor: const Color(0xFF2A1240),
+                  elevation: 0,
+                  iconTheme: const IconThemeData(color: Colors.white),
+                ),
+                body: Container(
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFF2A1240), Color(0xFF5A2A6B), Color(0xFF8F3F63), Color(0xFFC9683F)],
+                    ),
+                  ),
+                  child: const SafeArea(child: AdminConsoleScreen()),
+                ),
+              ),
+            ),
+          );
+        } else {
+          _onTabSelected(tabKey);
+        }
       },
     );
   }
@@ -584,7 +643,44 @@ class _DashboardTab extends ConsumerWidget {
       );
     },
       loading: () => const Center(child: CircularProgressIndicator(color: AppColors.gold)),
-      error: (err, stack) => Center(child: Text('Error: $err', style: const TextStyle(color: Colors.redAccent))),
+      error: (err, stack) {
+        return Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: GlassContainer(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(LucideIcons.wifiOff, color: AppColors.gold, size: 36),
+                  const SizedBox(height: 12),
+                  Text(
+                    lang == 'bn' ? 'তথ্য লোড করা যায়নি' : 'Unable to load data',
+                    style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    lang == 'bn' ? 'অনুগ্রহ করে ইন্টারনেট চেক করে আবার চেষ্টা করুন' : 'Please check your connection and try again',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white70, fontSize: 12),
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.gold,
+                      foregroundColor: AppColors.ink,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                    onPressed: () => ref.invalidate(dashboardProvider),
+                    icon: const Icon(LucideIcons.refreshCw, size: 16),
+                    label: Text(lang == 'bn' ? 'পুনরায় চেষ্টা করুন' : 'Retry'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 

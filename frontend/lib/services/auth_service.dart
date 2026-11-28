@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,7 +7,10 @@ class AuthService {
   User? get currentUser => _supabase.auth.currentUser;
 
   Future<void> sendOtp(String email) async {
-    await _supabase.auth.signInWithOtp(email: email);
+    await _supabase.auth.signInWithOtp(
+      email: email,
+      shouldCreateUser: true,
+    );
   }
 
   Future<AuthResponse> verifyOtp(String email, String token, {bool isReset = false}) async {

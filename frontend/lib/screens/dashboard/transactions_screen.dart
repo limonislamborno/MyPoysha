@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:intl/intl.dart';
 import '../../providers/dashboard_provider.dart';
 import '../../core/constants.dart';
 import '../../core/translations.dart';
@@ -244,7 +243,12 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
               );
             },
             loading: () => const Center(child: CircularProgressIndicator(color: AppColors.gold)),
-            error: (err, stack) => Center(child: Text('Error: $err', style: const TextStyle(color: Colors.red))),
+            error: (err, stack) => Center(
+              child: Text(
+                AppTranslations.t('noTxn', lang),
+                style: const TextStyle(color: Colors.white70),
+              ),
+            ),
           ),
         ),
       ],

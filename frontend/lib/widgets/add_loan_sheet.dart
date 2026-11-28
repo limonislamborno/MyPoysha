@@ -47,7 +47,11 @@ class _AddLoanSheetState extends ConsumerState<AddLoanSheet> {
         UiUtils.showSuccessPopup(context, AppTranslations.t('saveSuccess', ref.read(languageProvider)));
       }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppTranslations.t('saveFailed', ref.read(languageProvider)))),
+        );
+      }
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }

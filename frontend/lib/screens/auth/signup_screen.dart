@@ -79,15 +79,17 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     final lang = ref.watch(languageProvider);
 
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF4A2470), Color(0xFF7A3B8F), Color(0xFFB25A7A), Color(0xFFE8935C)],
-          ),
-        ),
-        child: SafeArea(
+      body: Stack(
+        children: [
+          Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFF4A2470), Color(0xFF7A3B8F), Color(0xFFB25A7A), Color(0xFFE8935C)],
+              ),
+            ),
+            child: SafeArea(
           bottom: false,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -167,7 +169,14 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                             ),
                             onPressed: _isLoading ? null : _sendOtp,
                             child: _isLoading
-                                ? const CircularProgressIndicator(color: AppColors.ink)
+                                ? const SizedBox(
+                                    width: 22,
+                                    height: 22,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.5,
+                                      color: AppColors.ink,
+                                    ),
+                                  )
                                 : Text(AppTranslations.t('sendOtp', lang), style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.bold, fontSize: 16)),
                           ),
                         ),
@@ -197,6 +206,15 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
           ),
         ),
       ),
-    );
+      if (_isLoading)
+        Container(
+          color: Colors.black45,
+          child: const Center(
+            child: CircularProgressIndicator(color: AppColors.gold),
+          ),
+        ),
+    ],
+  ),
+);
   }
 }

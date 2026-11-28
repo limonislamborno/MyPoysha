@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:intl/intl.dart';
 import 'constants.dart';
@@ -55,11 +56,12 @@ class UiUtils {
     String message, {
     IconData icon = LucideIcons.checkCircle2,
     Color color = AppColors.income,
-    Duration duration = const Duration(milliseconds: 1500),
+    Duration duration = const Duration(milliseconds: 1800),
   }) {
+    HapticFeedback.mediumImpact();
     return showDialog(
       context: context,
-      barrierColor: Colors.black26,
+      barrierColor: Colors.black.withOpacity(0.65),
       builder: (ctx) {
         Future.delayed(duration, () {
           if (ctx.mounted && Navigator.of(ctx, rootNavigator: true).canPop()) {
@@ -83,34 +85,41 @@ class UiUtils {
               );
             },
             child: Container(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 26),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.95),
-                borderRadius: BorderRadius.circular(24),
-                boxShadow: const [
-                  BoxShadow(color: Colors.black12, blurRadius: 20, spreadRadius: 5),
+                color: const Color(0xFF2E1538),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: Colors.white24, width: 1.2),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.5),
+                    blurRadius: 24,
+                    spreadRadius: 4,
+                  ),
                 ],
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: color.withOpacity(0.12),
+                      color: color.withOpacity(0.18),
                       shape: BoxShape.circle,
+                      border: Border.all(color: color.withOpacity(0.35), width: 1),
                     ),
-                    child: Icon(icon, color: color, size: 48),
+                    child: Icon(icon, color: color, size: 40),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 18),
                   Text(
                     message,
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      color: AppColors.deepText,
-                      fontSize: 16,
+                      color: Colors.white,
+                      fontSize: 15.5,
                       fontFamily: 'Hind Siliguri',
                       fontWeight: FontWeight.w600,
+                      height: 1.4,
                     ),
                   ),
                 ],
@@ -119,6 +128,92 @@ class UiUtils {
           ),
         );
       },
+    );
+  }
+
+  static Future<bool?> showConfirmDialog({
+    required BuildContext context,
+    required String title,
+    required String message,
+    String? subtitle,
+    IconData icon = LucideIcons.triangleAlert,
+    Color iconColor = const Color(0xFFFF6B6B),
+    String? confirmText,
+    String? cancelText,
+    Color confirmColor = const Color(0xFFE53935),
+  }) async {
+    HapticFeedback.lightImpact();
+    return showDialog<bool>(
+      context: context,
+      barrierColor: Colors.black.withOpacity(0.65),
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF2E1538),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: Colors.white24, width: 1.2),
+        ),
+        title: Row(
+          children: [
+            Icon(icon, color: iconColor, size: 22),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                title,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'Hind Siliguri',
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (subtitle != null && subtitle.isNotEmpty) ...[
+              Text(
+                subtitle,
+                style: const TextStyle(
+                  color: AppColors.gold,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
+            Text(
+              message,
+              style: const TextStyle(
+                color: Colors.white70,
+                fontSize: 13,
+                fontFamily: 'Hind Siliguri',
+                height: 1.4,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(
+              cancelText ?? 'Cancel',
+              style: const TextStyle(color: Colors.white60),
+            ),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: confirmColor,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(confirmText ?? 'Confirm'),
+          ),
+        ],
+      ),
     );
   }
 }

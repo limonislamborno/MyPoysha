@@ -293,7 +293,16 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                     );
                   },
                   loading: () => const Center(child: CircularProgressIndicator(color: AppColors.gold)),
-                  error: (err, stack) => Center(child: Text('Error: $err', style: const TextStyle(color: Colors.red))),
+                  error: (err, stack) => GlassContainer(
+                    padding: const EdgeInsets.all(20),
+                    borderRadius: 20,
+                    child: Center(
+                      child: Text(
+                        lang == 'bn' ? 'কোনো মাসিক ট্রেন্ড তথ্য নেই' : 'No monthly trend data',
+                        style: const TextStyle(color: Colors.white70),
+                      ),
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 16),
                 catAsync.when(
@@ -382,7 +391,16 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                     );
                   },
                   loading: () => const Center(child: CircularProgressIndicator(color: AppColors.gold)),
-                  error: (err, stack) => Center(child: Text('Chart Error: $err', style: const TextStyle(color: Colors.redAccent))),
+                  error: (err, stack) => GlassContainer(
+                    padding: const EdgeInsets.all(20),
+                    borderRadius: 20,
+                    child: Center(
+                      child: Text(
+                        AppTranslations.t('noTxn', lang),
+                        style: const TextStyle(color: Colors.white70),
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),

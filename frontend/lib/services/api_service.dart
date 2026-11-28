@@ -15,10 +15,8 @@ class ApiService {
 
   ApiService()
       : _dio = Dio(BaseOptions(
-          // --- For Local Testing ---
-          // baseUrl: kIsWeb ? 'http://127.0.0.1:8080/api' : 'http://192.168.0.110:8080/api',
+          //baseUrl: kIsWeb ? 'http://127.0.0.1:8080/api' : 'http://192.168.0.110:8080/api',
 
-          // --- For Production (Render) ---
           baseUrl: 'https://mypoysha.onrender.com/api',
           connectTimeout: const Duration(seconds: 45),
           receiveTimeout: const Duration(seconds: 45),
@@ -50,15 +48,36 @@ class ApiService {
 
   // Auth & Account Status API
   Future<bool> checkEmailExists(String email) async {
+    final cleanEmail = email.trim().toLowerCase();
+    if (cleanEmail.isEmpty) return false;
+
+    // 1. Direct ultra-fast check via Supabase profiles (instant, never sleeps)
+    try {
+      final res = await Supabase.instance.client
+          .from('profiles')
+          .select('id')
+          .ilike('email', cleanEmail)
+          .maybeSingle();
+      if (res != null) {
+        return true;
+      }
+    } catch (e) {
+      debugPrint('Supabase profile check error: $e');
+    }
+
+    // 2. Authoritative check via Backend API
     try {
       final response = await _dio.get(
         '/public/auth/check-email',
-        queryParameters: {'email': email.trim().toLowerCase()},
+        queryParameters: {'email': cleanEmail},
       );
       if (response.statusCode == 200 && response.data is Map) {
         return response.data['exists'] == true;
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('Backend check-email error: $e');
+      rethrow;
+    }
     return false;
   }
 

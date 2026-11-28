@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:intl/intl.dart';
 import '../../providers/dashboard_provider.dart';
 import '../../core/constants.dart';
 import '../../core/translations.dart';
@@ -145,7 +144,6 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
                       final paid = double.tryParse(loan['paidAmount']?.toString() ?? '0') ?? 0;
                       final due = amount - paid;
                       final pct = amount > 0 ? (paid / amount) : 0.0;
-                      final note = loan['note']?.toString();
                       final person = loan['personName']?.toString() ?? '';
                       final dueDate = loan['dueDate']?.toString() ?? '';
 
@@ -189,7 +187,7 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
                                 textBaseline: TextBaseline.alphabetic,
                                 children: [
                                   Text(UiUtils.formatAmount(amount, lang), style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w600)),
-                                  if (dueDate != null && dueDate.isNotEmpty)
+                                  if (dueDate.isNotEmpty)
                                     Padding(
                                       padding: const EdgeInsets.only(left: 8, top: 2),
                                       child: Text('${AppTranslations.t('dueDateLabel', lang)}: ${UiUtils.formatDate(dueDate, lang)}', style: TextStyle(color: (due == 0) ? AppColors.income : const Color(0xFFE8935C), fontSize: 11.5)),
@@ -240,7 +238,12 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
               );
             },
             loading: () => const Center(child: CircularProgressIndicator(color: AppColors.gold)),
-            error: (err, stack) => Center(child: Text('Error: $err', style: const TextStyle(color: Colors.red))),
+            error: (err, stack) => Center(
+              child: Text(
+                AppTranslations.t('noLoans', lang),
+                style: const TextStyle(color: Colors.white70),
+              ),
+            ),
           ),
         ),
       ],
