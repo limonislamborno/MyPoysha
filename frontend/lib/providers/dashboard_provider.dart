@@ -30,3 +30,8 @@ final categoryBreakdownProvider = FutureProvider.family<List<dynamic>, String>((
   final api = ref.read(apiServiceProvider);
   return await api.getCategoryBreakdown(month);
 });
+
+final adminUsersProvider = FutureProvider<List<dynamic>>((ref) async {
+  final api = ref.read(apiServiceProvider);
+  return await api.getAdminUsers();
+});

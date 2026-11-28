@@ -37,6 +37,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     'other_income': {'color': AppColors.income, 'icon': LucideIcons.gift, 'bn': 'অন্যান্য আয়', 'en': 'Other income'},
     'loan_taken': {'color': AppColors.income, 'icon': LucideIcons.handCoins, 'bn': 'ধার নেওয়া', 'en': 'Loan taken'},
     'loan_repay_income': {'color': AppColors.income, 'icon': LucideIcons.handCoins, 'bn': 'ধার ফেরত পেলাম', 'en': 'Loan repaid to me'},
+    'prev_month_income': {'color': AppColors.income, 'icon': LucideIcons.sparkles, 'bn': 'গত মাসের ব্যালেন্স', 'en': 'Previous Month Balance'},
+    'prev_month_expense': {'color': AppColors.expense, 'icon': LucideIcons.history, 'bn': 'গত মাসের ঘাটতি', 'en': 'Previous Month Deficit'},
   };
 
   @override

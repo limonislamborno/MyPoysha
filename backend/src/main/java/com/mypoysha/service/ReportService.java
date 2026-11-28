@@ -6,26 +6,28 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
-@Transactional(readOnly = true)
+@Transactional
 public class ReportService {
 
     private final TransactionRepository transactionRepository;
+    private final MonthlyCarryoverService monthlyCarryoverService;
 
-    public ReportService(TransactionRepository transactionRepository) {
+    public ReportService(TransactionRepository transactionRepository, MonthlyCarryoverService monthlyCarryoverService) {
         this.transactionRepository = transactionRepository;
+        this.monthlyCarryoverService = monthlyCarryoverService;
     }
 
     public List<Map<String, Object>> getMonthlyTrend(UUID userId, int months) {
+        monthlyCarryoverService.syncMonthlyCarryover(userId);
         List<Transaction> txns = transactionRepository.findByUserId(userId);
         
         Map<YearMonth, Map<String, BigDecimal>> trendMap = new TreeMap<>();
-        YearMonth currentMonth = YearMonth.now();
+        YearMonth currentMonth = YearMonth.now(MonthlyCarryoverService.BD_ZONE);
         
         for (int i = 0; i < months; i++) {
             YearMonth ym = currentMonth.minusMonths(i);
@@ -36,13 +38,14 @@ public class ReportService {
         }
 
         for (Transaction t : txns) {
+            if (t.getTxnDate() == null) continue;
             YearMonth ym = YearMonth.from(t.getTxnDate());
             if (trendMap.containsKey(ym)) {
                 Map<String, BigDecimal> data = trendMap.get(ym);
                 if ("income".equals(t.getType())) {
-                    data.put("income", data.get("income").add(t.getAmount()));
+                    data.put("income", data.get("income").add(t.getAmount() != null ? t.getAmount() : BigDecimal.ZERO));
                 } else if ("expense".equals(t.getType())) {
-                    data.put("expense", data.get("expense").add(t.getAmount()));
+                    data.put("expense", data.get("expense").add(t.getAmount() != null ? t.getAmount() : BigDecimal.ZERO));
                 }
             }
         }
@@ -51,6 +54,7 @@ public class ReportService {
         for (Map.Entry<YearMonth, Map<String, BigDecimal>> entry : trendMap.entrySet()) {
             Map<String, Object> item = new HashMap<>();
             item.put("id", entry.getKey().toString()); // "2026-08"
+            item.put("month", entry.getKey().toString());
             item.put("income", entry.getValue().get("income"));
             item.put("expense", entry.getValue().get("expense"));
             result.add(item);
@@ -60,10 +64,12 @@ public class ReportService {
     }
 
     public List<Map<String, Object>> getCategoryBreakdown(UUID userId, String monthStr) {
+        monthlyCarryoverService.syncMonthlyCarryover(userId);
         YearMonth targetMonth = YearMonth.parse(monthStr);
         List<Transaction> txns = transactionRepository.findByUserId(userId).stream()
-                .filter(t -> YearMonth.from(t.getTxnDate()).equals(targetMonth))
+                .filter(t -> t.getTxnDate() != null && YearMonth.from(t.getTxnDate()).equals(targetMonth))
                 .filter(t -> "expense".equals(t.getType()))
+                .filter(t -> !monthlyCarryoverService.isCarryoverTransaction(t))
                 .collect(Collectors.toList());
 
         Map<String, BigDecimal> categoryMap = new HashMap<>();
@@ -81,8 +87,108 @@ public class ReportService {
             result.add(item);
         }
 
-        // Sort by value descending
         result.sort((a, b) -> ((BigDecimal) b.get("value")).compareTo((BigDecimal) a.get("value")));
         return result;
+    }
+
+    public Map<String, Object> getMonthlyStatement(UUID userId, String monthStr) {
+        monthlyCarryoverService.syncMonthlyCarryover(userId);
+        YearMonth targetMonth = YearMonth.parse(monthStr);
+
+        List<Transaction> allTxns = transactionRepository.findByUserId(userId);
+        List<Transaction> monthTxns = allTxns.stream()
+                .filter(t -> t.getTxnDate() != null && YearMonth.from(t.getTxnDate()).equals(targetMonth))
+                .sorted(Comparator.comparing(Transaction::getTxnDate, Comparator.nullsLast(Comparator.reverseOrder())))
+                .collect(Collectors.toList());
+
+        BigDecimal totalIncome = monthTxns.stream()
+                .filter(t -> "income".equals(t.getType()))
+                .map(Transaction::getAmount)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal totalExpense = monthTxns.stream()
+                .filter(t -> "expense".equals(t.getType()))
+                .map(Transaction::getAmount)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal netBalance = totalIncome.subtract(totalExpense);
+
+        BigDecimal openingBalance = BigDecimal.ZERO;
+        for (Transaction t : monthTxns) {
+            if (monthlyCarryoverService.isCarryoverTransaction(t)) {
+                if ("income".equals(t.getType()) && t.getAmount() != null) {
+                    openingBalance = t.getAmount();
+                } else if ("expense".equals(t.getType()) && t.getAmount() != null) {
+                    openingBalance = t.getAmount().negate();
+                }
+                break;
+            }
+        }
+
+        // Income category breakdown
+        Map<String, BigDecimal> incomeBreakdown = new HashMap<>();
+        for (Transaction t : monthTxns) {
+            if ("income".equals(t.getType())) {
+                String catId = (t.getCategory() != null && t.getCategory().getId() != null) ? t.getCategory().getId() : "other";
+                BigDecimal amt = t.getAmount() != null ? t.getAmount() : BigDecimal.ZERO;
+                incomeBreakdown.put(catId, incomeBreakdown.getOrDefault(catId, BigDecimal.ZERO).add(amt));
+            }
+        }
+
+        List<Map<String, Object>> incomeCatList = new ArrayList<>();
+        for (Map.Entry<String, BigDecimal> entry : incomeBreakdown.entrySet()) {
+            Map<String, Object> item = new HashMap<>();
+            item.put("category", entry.getKey());
+            item.put("amount", entry.getValue());
+            incomeCatList.add(item);
+        }
+        incomeCatList.sort((a, b) -> ((BigDecimal) b.get("amount")).compareTo((BigDecimal) a.get("amount")));
+
+        // Expense category breakdown
+        Map<String, BigDecimal> expenseBreakdown = new HashMap<>();
+        for (Transaction t : monthTxns) {
+            if ("expense".equals(t.getType()) && !monthlyCarryoverService.isCarryoverTransaction(t)) {
+                String catId = (t.getCategory() != null && t.getCategory().getId() != null) ? t.getCategory().getId() : "other";
+                BigDecimal amt = t.getAmount() != null ? t.getAmount() : BigDecimal.ZERO;
+                expenseBreakdown.put(catId, expenseBreakdown.getOrDefault(catId, BigDecimal.ZERO).add(amt));
+            }
+        }
+
+        List<Map<String, Object>> expenseCatList = new ArrayList<>();
+        for (Map.Entry<String, BigDecimal> entry : expenseBreakdown.entrySet()) {
+            Map<String, Object> item = new HashMap<>();
+            item.put("category", entry.getKey());
+            item.put("amount", entry.getValue());
+            expenseCatList.add(item);
+        }
+        expenseCatList.sort((a, b) -> ((BigDecimal) b.get("amount")).compareTo((BigDecimal) a.get("amount")));
+
+        // Transaction list
+        List<Map<String, Object>> txnList = monthTxns.stream().map(t -> {
+            Map<String, Object> map = new HashMap<>();
+            map.put("id", t.getId());
+            map.put("type", t.getType());
+            map.put("category", t.getCategory() != null ? t.getCategory().getId() : "other");
+            map.put("categoryNameBn", t.getCategory() != null ? t.getCategory().getLabelBn() : "অন্যান্য");
+            map.put("categoryNameEn", t.getCategory() != null ? t.getCategory().getLabelEn() : "Other");
+            map.put("amount", t.getAmount());
+            map.put("note", t.getNote());
+            map.put("date", t.getTxnDate() != null ? t.getTxnDate().toString() : "");
+            return map;
+        }).collect(Collectors.toList());
+
+        Map<String, Object> statement = new HashMap<>();
+        statement.put("month", targetMonth.toString());
+        statement.put("openingBalance", openingBalance);
+        statement.put("totalIncome", totalIncome);
+        statement.put("totalExpense", totalExpense);
+        statement.put("netBalance", netBalance);
+        statement.put("incomeCategories", incomeCatList);
+        statement.put("expenseCategories", expenseCatList);
+        statement.put("transactions", txnList);
+
+        return statement;
     }
 }

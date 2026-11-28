@@ -9,6 +9,11 @@ class UiUtils {
     '5': '৫', '6': '৬', '7': '৭', '8': '৮', '9': '৯'
   };
 
+  static const List<String> _bnMonths = [
+    'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
+    'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'
+  ];
+
   static String toBangla(String input, String lang) {
     if (lang != 'bn') return input;
     String result = input;
@@ -24,6 +29,14 @@ class UiUtils {
     return toBangla(formatted, lang);
   }
 
+  static String formatMonthYear(DateTime dt, String lang) {
+    if (lang == 'bn') {
+      final monthName = (dt.month >= 1 && dt.month <= 12) ? _bnMonths[dt.month - 1] : dt.month.toString();
+      return '$monthName ${toBangla(dt.year.toString(), 'bn')}';
+    }
+    return DateFormat('MMMM yyyy').format(dt);
+  }
+
   static String formatDate(dynamic date, String lang, {String format = 'MM/dd/yyyy'}) {
     if (date == null) return '';
     DateTime? dt;
@@ -37,14 +50,20 @@ class UiUtils {
     return toBangla(formatted, lang);
   }
 
-  static void showSuccessPopup(BuildContext context, String message) {
-    showDialog(
+  static Future<void> showSuccessPopup(
+    BuildContext context,
+    String message, {
+    IconData icon = LucideIcons.checkCircle2,
+    Color color = AppColors.income,
+    Duration duration = const Duration(milliseconds: 1500),
+  }) {
+    return showDialog(
       context: context,
       barrierColor: Colors.black26,
       builder: (ctx) {
-        Future.delayed(const Duration(milliseconds: 1500), () {
-          if (ctx.mounted) {
-            Navigator.of(ctx).pop();
+        Future.delayed(duration, () {
+          if (ctx.mounted && Navigator.of(ctx, rootNavigator: true).canPop()) {
+            Navigator.of(ctx, rootNavigator: true).pop();
           }
         });
         return Dialog(
@@ -78,10 +97,10 @@ class UiUtils {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: AppColors.income.withOpacity(0.1),
+                      color: color.withOpacity(0.12),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(LucideIcons.checkCircle2, color: AppColors.income, size: 48),
+                    child: Icon(icon, color: color, size: 48),
                   ),
                   const SizedBox(height: 16),
                   Text(

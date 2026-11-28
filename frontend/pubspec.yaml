@@ -20,6 +20,10 @@ dependencies:
   intl: any
   lucide_icons_flutter: any
   shared_preferences: ^2.2.3
+  pdf: ^3.13.1
+  bangla_pdf:
+    path: packages/bangla_pdf
+  printing: ^5.15.1
 
 dev_dependencies:
   flutter_test:
@@ -29,6 +33,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/app_icon.png
 
 flutter_launcher_icons:
   android: "launcher_icon"

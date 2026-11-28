@@ -34,4 +34,12 @@ public class ReportController {
         UUID userId = (UUID) authentication.getPrincipal();
         return ResponseEntity.ok(reportService.getCategoryBreakdown(userId, month));
     }
+
+    @GetMapping("/monthly-statement")
+    public ResponseEntity<Map<String, Object>> getMonthlyStatement(
+            @RequestParam String month,
+            Authentication authentication) {
+        UUID userId = (UUID) authentication.getPrincipal();
+        return ResponseEntity.ok(reportService.getMonthlyStatement(userId, month));
+    }
 }

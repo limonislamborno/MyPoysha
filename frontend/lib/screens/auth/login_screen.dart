@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/constants.dart';
-import '../../widgets/glass_container.dart';
 import '../../services/auth_service.dart';
+import '../../services/api_service.dart';
 import 'signup_screen.dart';
 import '../../main.dart';
 import '../../providers/dashboard_provider.dart';
@@ -11,7 +11,8 @@ import '../../core/translations.dart';
 import 'forgot_password_screen.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  final String? initialError;
+  const LoginScreen({super.key, this.initialError});
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -23,6 +24,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _isLoading = false;
   String _error = '';
 
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialError != null && widget.initialError!.isNotEmpty) {
+      _error = widget.initialError!;
+    }
+  }
+
   Future<void> _login() async {
     setState(() {
       _isLoading = true;
@@ -33,6 +42,28 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         _emailController.text.trim(),
         _passwordController.text,
       );
+
+      // Verify whether the account is active
+      try {
+        final isActive = await ref.read(apiServiceProvider).checkAccountStatus();
+        if (!isActive) {
+          throw InactiveAccountException();
+        }
+      } catch (statusErr) {
+        if (statusErr is InactiveAccountException ||
+            statusErr.toString().contains('USER_INACTIVE')) {
+          await ref.read(authServiceProvider).logout();
+          final lang = ref.read(languageProvider);
+          if (mounted) {
+            setState(() {
+              _error = AppTranslations.t('inactiveUserNotice', lang);
+              _isLoading = false;
+            });
+          }
+          return;
+        }
+      }
+
       ref.invalidate(dashboardProvider);
       ref.invalidate(transactionsProvider);
       ref.invalidate(loansProvider);
@@ -48,8 +79,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         );
       }
     } catch (e) {
+      if (e is InactiveAccountException || e.toString().contains('USER_INACTIVE')) {
+        await ref.read(authServiceProvider).logout();
+        final lang = ref.read(languageProvider);
+        if (mounted) {
+          setState(() {
+            _error = AppTranslations.t('inactiveUserNotice', lang);
+          });
+        }
+        return;
+      }
+      final lang = ref.read(languageProvider);
       setState(() {
-        _error = "লগইন ব্যর্থ হয়েছে। ইমেইল এবং পাসওয়ার্ড চেক করুন।";
+        _error = AppTranslations.t('errLoginFailed', lang);
       });
     } finally {
       if (mounted) {

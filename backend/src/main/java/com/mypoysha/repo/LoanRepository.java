@@ -10,5 +10,6 @@ import java.util.List;
 @Repository
 public interface LoanRepository extends JpaRepository<Loan, UUID> {
     List<Loan> findByUserId(UUID userId);
+    long countByUserId(UUID userId);
 }
 

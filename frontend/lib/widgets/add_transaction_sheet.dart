@@ -39,6 +39,8 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
     'salary': {'bn': 'বেতন', 'en': 'Salary'},
     'business': {'bn': 'ব্যবসা', 'en': 'Business'},
     'other_income': {'bn': 'অন্যান্য আয়', 'en': 'Other income'},
+    'prev_month_income': {'bn': 'গত মাসের ব্যালেন্স', 'en': 'Previous Month Balance'},
+    'prev_month_expense': {'bn': 'গত মাসের ঘাটতি', 'en': 'Previous Month Deficit'},
   };
 
   List<String> get _currentCategories => _type == 'expense' ? _expenseCategories : _incomeCategories;

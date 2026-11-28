@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/constants.dart';
-import '../../widgets/glass_container.dart';
 import '../../services/auth_service.dart';
+import '../../services/api_service.dart';
 import '../../core/translations.dart';
+import '../../core/ui_utils.dart';
 import 'otp_screen.dart';
 
 class SignupScreen extends ConsumerStatefulWidget {
@@ -20,26 +21,50 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   String _error = '';
 
   Future<void> _sendOtp() async {
+    final email = _emailController.text.trim();
+    if (email.isEmpty) return;
+
     setState(() {
       _isLoading = true;
       _error = '';
     });
+
+    final lang = ref.read(languageProvider);
+
     try {
-      await ref.read(authServiceProvider).sendOtp(_emailController.text.trim());
-      // Navigate to OTP Screen
+      // 1. Check if email is already registered
+      final exists = await ref.read(apiServiceProvider).checkEmailExists(email);
+      if (exists) {
+        if (mounted) {
+          UiUtils.showSuccessPopup(
+            context,
+            AppTranslations.t('alreadyRegistered', lang),
+            icon: LucideIcons.circleAlert,
+            color: const Color(0xFFFF6F61),
+            duration: const Duration(milliseconds: 2500),
+          );
+        }
+        return;
+      }
+
+      // 2. Send OTP
+      await ref.read(authServiceProvider).sendOtp(email);
+
+      // 3. Navigate to OTP Screen (success popup is shown on OtpScreen)
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('OTP পাঠানো হয়েছে')));
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (_) => OtpScreen(email: _emailController.text.trim()),
+            builder: (_) => OtpScreen(email: email, showSentPopupOnOpen: true),
           ),
         );
       }
     } catch (e) {
-      setState(() {
-        _error = "OTP পাঠাতে সমস্যা হয়েছে।";
-      });
+      if (mounted) {
+        setState(() {
+          _error = AppTranslations.t('errSendOtp', lang);
+        });
+      }
     } finally {
       if (mounted) {
         setState(() {

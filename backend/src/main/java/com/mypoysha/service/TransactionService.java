@@ -8,6 +8,7 @@ import com.mypoysha.repo.TransactionRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -18,14 +19,22 @@ public class TransactionService {
 
     private final TransactionRepository transactionRepository;
     private final CategoryRepository categoryRepository;
+    private final MonthlyCarryoverService monthlyCarryoverService;
 
-    public TransactionService(TransactionRepository transactionRepository, CategoryRepository categoryRepository) {
+    public TransactionService(TransactionRepository transactionRepository,
+                              CategoryRepository categoryRepository,
+                              MonthlyCarryoverService monthlyCarryoverService) {
         this.transactionRepository = transactionRepository;
         this.categoryRepository = categoryRepository;
+        this.monthlyCarryoverService = monthlyCarryoverService;
     }
 
     public List<TransactionDto> getTransactions(UUID userId) {
-        return transactionRepository.findByUserId(userId).stream().map(this::mapToDto).collect(Collectors.toList());
+        monthlyCarryoverService.syncMonthlyCarryover(userId);
+        return transactionRepository.findByUserId(userId).stream()
+                .sorted(Comparator.comparing(Transaction::getTxnDate, Comparator.nullsLast(Comparator.reverseOrder())))
+                .map(this::mapToDto)
+                .collect(Collectors.toList());
     }
 
     public TransactionDto createTransaction(UUID userId, TransactionDto dto) {
@@ -40,11 +49,9 @@ public class TransactionService {
         txn.setAmount(dto.getAmount());
         txn.setNote(dto.getNote());
         txn.setTxnDate(dto.getTxnDate());
-        
-        // Note: linkedLoan should be handled primarily through LoanService for consistency,
-        // but can be set here if needed for direct transaction creation
 
         Transaction saved = transactionRepository.save(txn);
+        monthlyCarryoverService.syncMonthlyCarryover(userId);
         return mapToDto(saved);
     }
 
@@ -53,7 +60,14 @@ public class TransactionService {
         if (!txn.getUserId().equals(userId)) {
             throw new RuntimeException("Unauthorized");
         }
+        if (monthlyCarryoverService.isCarryoverTransaction(txn)) {
+            throw new RuntimeException("Cannot delete automated monthly carryover transaction");
+        }
+        if (txn.getLinkedLoan() != null) {
+            throw new RuntimeException("Cannot delete transaction linked to a loan. Please manage payments from the Loans tab.");
+        }
         transactionRepository.delete(txn);
+        monthlyCarryoverService.syncMonthlyCarryover(userId);
     }
 
     public TransactionDto mapToDto(Transaction txn) {

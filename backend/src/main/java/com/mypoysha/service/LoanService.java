@@ -26,13 +26,18 @@ public class LoanService {
     private final TransactionRepository transactionRepository;
     private final LoanPaymentRepository loanPaymentRepository;
     private final CategoryRepository categoryRepository;
+    private final MonthlyCarryoverService monthlyCarryoverService;
 
-    public LoanService(LoanRepository loanRepository, TransactionRepository transactionRepository,
-                       LoanPaymentRepository loanPaymentRepository, CategoryRepository categoryRepository) {
+    public LoanService(LoanRepository loanRepository,
+                       TransactionRepository transactionRepository,
+                       LoanPaymentRepository loanPaymentRepository,
+                       CategoryRepository categoryRepository,
+                       MonthlyCarryoverService monthlyCarryoverService) {
         this.loanRepository = loanRepository;
         this.transactionRepository = transactionRepository;
         this.loanPaymentRepository = loanPaymentRepository;
         this.categoryRepository = categoryRepository;
+        this.monthlyCarryoverService = monthlyCarryoverService;
     }
 
     public List<LoanDto> getLoans(UUID userId) {
@@ -70,6 +75,7 @@ public class LoanService {
         }
 
         transactionRepository.save(txn);
+        monthlyCarryoverService.syncMonthlyCarryover(userId);
 
         return mapToDto(savedLoan);
     }
@@ -115,6 +121,8 @@ public class LoanService {
         payment.setAmount(amount);
         payment.setPaymentDate(paymentDate);
         loanPaymentRepository.save(payment);
+
+        monthlyCarryoverService.syncMonthlyCarryover(userId);
     }
 
     private LoanDto mapToDto(Loan loan) {

@@ -1,33 +1,188 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../providers/dashboard_provider.dart';
+import '../../services/api_service.dart';
+import '../../services/pdf_report_service.dart';
 import '../../core/constants.dart';
 import '../../core/translations.dart';
 import '../../core/ui_utils.dart';
 import '../../widgets/glass_container.dart';
 
-class ReportsScreen extends ConsumerWidget {
+class ReportsScreen extends ConsumerStatefulWidget {
   const ReportsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ReportsScreen> createState() => _ReportsScreenState();
+}
+
+class _ReportsScreenState extends ConsumerState<ReportsScreen> {
+  late DateTime _selectedDate;
+  bool _isGeneratingPdf = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedDate = DateTime.now();
+  }
+
+  String get _currentMonthStr =>
+      '${_selectedDate.year}-${_selectedDate.month.toString().padLeft(2, '0')}';
+
+  void _previousMonth() {
+    setState(() {
+      _selectedDate = DateTime(_selectedDate.year, _selectedDate.month - 1);
+    });
+  }
+
+  void _nextMonth() {
+    setState(() {
+      _selectedDate = DateTime(_selectedDate.year, _selectedDate.month + 1);
+    });
+  }
+
+  Future<void> _downloadPdf(BuildContext context, String lang) async {
+    setState(() => _isGeneratingPdf = true);
+    try {
+      final api = ref.read(apiServiceProvider);
+      final statement = await api.getMonthlyStatement(_currentMonthStr);
+
+      if (context.mounted) {
+        await PdfReportService.generateAndDownloadStatement(
+          context: context,
+          month: _currentMonthStr,
+          statementData: statement,
+          lang: lang,
+        );
+        if (context.mounted) {
+          UiUtils.showSuccessPopup(
+            context,
+            lang == 'bn' ? 'পিডিএফ রিপোর্ট তৈরি হয়েছে' : 'PDF Report Generated',
+            icon: LucideIcons.fileText,
+            color: AppColors.gold,
+          );
+        }
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(lang == 'bn' ? 'পিডিএফ তৈরি করতে সমস্যা হয়েছে: $e' : 'Failed to generate PDF: $e'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isGeneratingPdf = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final lang = ref.watch(languageProvider);
     final trendAsync = ref.watch(monthlyTrendProvider);
-    final now = DateTime.now();
-    final currentMonthStr = '${now.year}-${now.month.toString().padLeft(2, '0')}';
-    final catAsync = ref.watch(categoryBreakdownProvider(currentMonthStr)); 
+    final catAsync = ref.watch(categoryBreakdownProvider(_currentMonthStr));
+
+    final monthLabel = UiUtils.formatMonthYear(_selectedDate, lang);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-          child: Text(
-            AppTranslations.t('navReports', lang), 
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white, fontFamily: 'Tiro Bangla')
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                AppTranslations.t('navReports', lang),
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white, fontFamily: 'Tiro Bangla'),
+              ),
+            ],
           ),
         ),
+
+        // Month Selector Bar
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+          child: GlassContainer(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            borderRadius: 14,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                IconButton(
+                  icon: const Icon(LucideIcons.chevronLeft, color: Colors.white, size: 20),
+                  onPressed: _previousMonth,
+                  tooltip: lang == 'bn' ? 'আগের মাস' : 'Previous Month',
+                ),
+                Row(
+                  children: [
+                    const Icon(LucideIcons.calendarDays, color: AppColors.gold, size: 16),
+                    const SizedBox(width: 8),
+                    Text(
+                      monthLabel,
+                      style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+                IconButton(
+                  icon: const Icon(LucideIcons.chevronRight, color: Colors.white, size: 20),
+                  onPressed: _nextMonth,
+                  tooltip: lang == 'bn' ? 'পরের মাস' : 'Next Month',
+                ),
+              ],
+            ),
+          ),
+        ),
+
+        // PDF Download Button
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+          child: GestureDetector(
+            onTap: _isGeneratingPdf ? null : () => _downloadPdf(context, lang),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [AppColors.gold, Color(0xFFF0C563)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(color: AppColors.gold.withOpacity(0.35), blurRadius: 12, offset: const Offset(0, 4)),
+                ],
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (_isGeneratingPdf) ...[
+                    const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(color: Color(0xFF3B1E00), strokeWidth: 2),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      lang == 'bn' ? 'পিডিএফ তৈরি হচ্ছে...' : 'Generating PDF...',
+                      style: const TextStyle(color: Color(0xFF3B1E00), fontSize: 14, fontWeight: FontWeight.bold),
+                    ),
+                  ] else ...[
+                    const Icon(LucideIcons.fileDown, color: Color(0xFF3B1E00), size: 18),
+                    const SizedBox(width: 8),
+                    Text(
+                      lang == 'bn' ? 'পিডিএফ রিপোর্ট ডাউনলোড করুন' : 'Download PDF Report',
+                      style: const TextStyle(color: Color(0xFF3B1E00), fontSize: 14, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+
         Expanded(
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8).copyWith(bottom: 120),
@@ -36,8 +191,7 @@ class ReportsScreen extends ConsumerWidget {
                 trendAsync.when(
                   data: (trendsRaw) {
                     if (trendsRaw.isEmpty) return const SizedBox.shrink();
-                    
-                    // Pad trends to have at least 6 items for better UI layout
+
                     final trends = List<dynamic>.from(trendsRaw);
                     while (trends.length < 6) {
                       trends.insert(0, {'month': '', 'income': 0, 'expense': 0});

@@ -1,0 +1,22 @@
+SELECT 'profiles' AS table_name, COUNT(*) AS total FROM public.profiles
+UNION ALL
+SELECT 'loans', COUNT(*) FROM public.loans
+UNION ALL
+SELECT 'loan_payments', COUNT(*) FROM public.loan_payments
+UNION ALL
+SELECT 'plans', COUNT(*) FROM public.plans
+UNION ALL
+SELECT 'transactions', COUNT(*) FROM public.transactions
+UNION ALL
+SELECT 'categories', COUNT(*) FROM public.categories;
+
+
+
+------------------------------------
+TRUNCATE TABLE
+  public.loan_payments,
+  public.transactions,
+  public.loans,
+  public.plans,
+  public.profiles
+RESTART IDENTITY CASCADE;

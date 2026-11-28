@@ -3,13 +3,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/constants.dart';
 import '../../core/translations.dart';
+import '../../core/ui_utils.dart';
 import '../../services/auth_service.dart';
 import 'set_password_screen.dart';
 
 class OtpScreen extends ConsumerStatefulWidget {
   final String email;
   final bool isReset;
-  const OtpScreen({super.key, required this.email, this.isReset = false});
+  final bool showSentPopupOnOpen;
+  const OtpScreen({
+    super.key,
+    required this.email,
+    this.isReset = false,
+    this.showSentPopupOnOpen = false,
+  });
 
   @override
   ConsumerState<OtpScreen> createState() => _OtpScreenState();
@@ -20,19 +27,45 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   bool _isLoading = false;
   String _error = '';
 
+  @override
+  void initState() {
+    super.initState();
+    if (widget.showSentPopupOnOpen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          final lang = ref.read(languageProvider);
+          UiUtils.showSuccessPopup(
+            context,
+            AppTranslations.t('otpSent', lang),
+            icon: LucideIcons.mailCheck,
+            color: AppColors.income,
+          );
+        }
+      });
+    }
+  }
+
   Future<void> _verifyOtp() async {
+    final code = _otpController.text.trim();
+    final lang = ref.read(languageProvider);
+    if (code.length != 6) {
+      setState(() {
+        _error = AppTranslations.t('errOtpLength', lang);
+      });
+      return;
+    }
     setState(() {
       _isLoading = true;
       _error = '';
     });
     try {
-      await ref.read(authServiceProvider).verifyOtp(widget.email, _otpController.text.trim(), isReset: widget.isReset);
+      await ref.read(authServiceProvider).verifyOtp(widget.email, code, isReset: widget.isReset);
       if (mounted) {
         Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const SetPasswordScreen()));
       }
     } catch (e) {
       setState(() {
-        _error = "OTP যাচাই ব্যর্থ হয়েছে। সঠিক কোড দিন।";
+        _error = AppTranslations.t('errOtpVerifyFailed', lang);
       });
     } finally {
       if (mounted) {
@@ -52,7 +85,12 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
       }
       if (mounted) {
         final lang = ref.read(languageProvider);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppTranslations.t('otpResent', lang))));
+        UiUtils.showSuccessPopup(
+          context,
+          AppTranslations.t('otpResent', lang),
+          icon: LucideIcons.mailCheck,
+          color: AppColors.income,
+        );
       }
     } catch (e) {
       // Ignore
@@ -127,14 +165,14 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                         TextField(
                           controller: _otpController,
                           keyboardType: TextInputType.number,
-                          maxLength: 8,
-                          style: const TextStyle(color: AppColors.ink, letterSpacing: 8, fontWeight: FontWeight.bold, fontSize: 24),
+                          maxLength: 6,
+                          style: const TextStyle(color: AppColors.ink, letterSpacing: 10, fontWeight: FontWeight.bold, fontSize: 24),
                           textAlign: TextAlign.center,
                           decoration: InputDecoration(
                             filled: true,
                             fillColor: Colors.white,
-                            hintText: '12345678',
-                            hintStyle: const TextStyle(color: Colors.black38, letterSpacing: 8, fontSize: 24),
+                            hintText: '123456',
+                            hintStyle: const TextStyle(color: Colors.black38, letterSpacing: 10, fontSize: 24),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                             counterText: "",
                           ),

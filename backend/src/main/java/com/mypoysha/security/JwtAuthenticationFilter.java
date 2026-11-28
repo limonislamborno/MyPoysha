@@ -1,5 +1,7 @@
 package com.mypoysha.security;
 
+import com.mypoysha.entity.Profile;
+import com.mypoysha.repo.ProfileRepository;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import jakarta.servlet.FilterChain;
@@ -15,6 +17,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.UUID;
 
@@ -24,6 +27,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     @Value("${supabase.jwt.secret}")
     private String jwtSecret;
 
+    private final ProfileRepository profileRepository;
+
+    public JwtAuthenticationFilter(ProfileRepository profileRepository) {
+        this.profileRepository = profileRepository;
+    }
+
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
         try {
@@ -31,9 +40,31 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
             if (StringUtils.hasText(jwt) && validateToken(jwt)) {
                 UUID userId = getUserIdFromJWT(jwt);
+                String email = getEmailFromJWT(jwt);
+
+                Profile profile = profileRepository.findById(userId).orElseGet(() -> {
+                    Profile p = new Profile();
+                    p.setId(userId);
+                    p.setEmail(email != null ? email : "unknown@user");
+                    p.setDisplayName(email != null && email.contains("@") ? email.split("@")[0] : "User");
+                    p.setActive(true);
+                    p.setCreatedAt(ZonedDateTime.now());
+                    return profileRepository.save(p);
+                });
+
+                if (!profile.isActive()) {
+                    boolean isAdmin = "limonislamborno@gmail.com".equalsIgnoreCase(email);
+                    String uri = request.getRequestURI();
+                    if (!isAdmin || !uri.startsWith("/api/admin")) {
+                        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                        response.setContentType("application/json;charset=UTF-8");
+                        response.getWriter().write("{\"error\": \"USER_INACTIVE\", \"message\": \"আপনার অ্যাকাউন্টটি নিষ্ক্রিয়। অ্যাডমিনের সাথে যোগাযোগ করুন: limonislamborno@gmail.com\", \"adminEmail\": \"limonislamborno@gmail.com\"}");
+                        return;
+                    }
+                }
 
                 UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
-                        userId, null, new ArrayList<>());
+                        userId, email != null ? email : "", new ArrayList<>());
                 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
                 SecurityContextHolder.getContext().setAuthentication(authentication);
@@ -74,5 +105,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String withoutSignature = token.substring(0, token.lastIndexOf('.') + 1);
         Claims claims = Jwts.parserBuilder().build().parseClaimsJwt(withoutSignature).getBody();
         return UUID.fromString(claims.getSubject());
+    }
+
+    private String getEmailFromJWT(String token) {
+        try {
+            String withoutSignature = token.substring(0, token.lastIndexOf('.') + 1);
+            Claims claims = Jwts.parserBuilder().build().parseClaimsJwt(withoutSignature).getBody();
+            return claims.get("email", String.class);
+        } catch (Exception e) {
+            return null;
+        }
     }
 }

@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'core/constants.dart';
+import 'core/translations.dart';
+import 'services/api_service.dart';
+import 'services/auth_service.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/dashboard/home_screen.dart';
 
@@ -33,29 +38,82 @@ class MyPoyshaApp extends StatelessWidget {
       theme: ThemeData(
         useMaterial3: true,
         textTheme: GoogleFonts.hindSiliguriTextTheme(),
+        pageTransitionsTheme: const PageTransitionsTheme(
+          builders: {
+            TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+            TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+            TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
+            TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+            TargetPlatform.linux: CupertinoPageTransitionsBuilder(),
+          },
+        ),
       ),
       home: const InitialAuthWrapper(),
     );
   }
 }
 
-class InitialAuthWrapper extends ConsumerWidget {
-  const InitialAuthWrapper({super.key});
+class InitialAuthWrapper extends ConsumerStatefulWidget {
+  final String? initialError;
+  const InitialAuthWrapper({super.key, this.initialError});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return StreamBuilder<AuthState>(
-      stream: Supabase.instance.client.auth.onAuthStateChange,
-      builder: (context, snapshot) {
-        final session = Supabase.instance.client.auth.currentSession;
-        
-        // Simple routing based on session
-        if (session != null) {
-          return const HomeScreen();
-        } else {
-          return const LoginScreen();
+  ConsumerState<InitialAuthWrapper> createState() => _InitialAuthWrapperState();
+}
+
+class _InitialAuthWrapperState extends ConsumerState<InitialAuthWrapper> {
+  bool _isChecking = true;
+  String? _authError;
+
+  @override
+  void initState() {
+    super.initState();
+    _authError = widget.initialError;
+    _verifyActiveSession();
+  }
+
+  Future<void> _verifyActiveSession() async {
+    final session = Supabase.instance.client.auth.currentSession;
+    if (session != null) {
+      try {
+        await ref.read(apiServiceProvider).checkAccountStatus();
+      } catch (e) {
+        if (e is InactiveAccountException || e.toString().contains('USER_INACTIVE')) {
+          await ref.read(authServiceProvider).logout();
+          final lang = ref.read(languageProvider);
+          if (mounted) {
+            setState(() {
+              _authError = AppTranslations.t('inactiveUserNotice', lang);
+              _isChecking = false;
+            });
+            return;
+          }
         }
-      },
-    );
+      }
+    }
+    if (mounted) {
+      setState(() {
+        _isChecking = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_isChecking) {
+      return const Scaffold(
+        backgroundColor: Color(0xFF2A1240),
+        body: Center(
+          child: CircularProgressIndicator(color: AppColors.gold),
+        ),
+      );
+    }
+
+    final session = Supabase.instance.client.auth.currentSession;
+    if (session != null) {
+      return const HomeScreen();
+    } else {
+      return LoginScreen(initialError: _authError);
+    }
   }
 }

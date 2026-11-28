@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-final languageProvider = StateProvider<String>((ref) => 'bn');
+final languageProvider = StateProvider<String>((ref) => 'en');
 
 class AppTranslations {
   static const Map<String, Map<String, String>> _strings = {
@@ -40,10 +40,17 @@ class AppTranslations {
     'resetBtn': {'bn': 'পাসওয়ার্ড পরিবর্তন করুন', 'en': 'Change password'},
     'errInvalidEmail': {'bn': 'সঠিক ইমেইল ঠিকানা দিন', 'en': 'Enter a valid email address'},
     'errWrongOtp': {'bn': 'ভুল OTP, আবার চেষ্টা করুন', 'en': 'Wrong OTP, try again'},
+    'errOtpLength': {'bn': 'সঠিক ৬ ডিজিটের OTP কোড দিন', 'en': 'Please enter a valid 6-digit OTP code'},
     'errPassShort': {'bn': 'পাসওয়ার্ড কমপক্ষে ৬ ক্যারেক্টার হতে হবে', 'en': 'Password must be at least 6 characters'},
     'errPassMismatch': {'bn': 'পাসওয়ার্ড দুটো মিলছে না', 'en': 'Passwords don\'t match'},
     'errFillBoth': {'bn': 'ইমেইল ও পাসওয়ার্ড দিন', 'en': 'Enter email and password'},
     'errWrongCreds': {'bn': 'ইমেইল বা পাসওয়ার্ড সঠিক নয়', 'en': 'Incorrect email or password'},
+    'errLoginFailed': {'bn': 'লগইন ব্যর্থ হয়েছে। ইমেইল এবং পাসওয়ার্ড চেক করুন।', 'en': 'Login failed. Please check your email and password.'},
+    'errSendOtp': {'bn': 'OTP পাঠাতে সমস্যা হয়েছে।', 'en': 'Failed to send OTP.'},
+    'errSendOtpCheckEmail': {'bn': 'OTP পাঠাতে সমস্যা হয়েছে। ইমেইল চেক করুন।', 'en': 'Failed to send OTP. Please check your email.'},
+    'errOtpVerifyFailed': {'bn': 'OTP যাচাই ব্যর্থ হয়েছে। সঠিক কোড দিন।', 'en': 'OTP verification failed. Please enter the correct code.'},
+    'errSetPassFailed': {'bn': 'পাসওয়ার্ড সেট করতে সমস্যা হয়েছে।', 'en': 'Failed to set password.'},
+    'otpSent': {'bn': 'OTP পাঠানো হয়েছে', 'en': 'OTP has been sent'},
     'otpSubtitlePrefix': {'bn': 'এ পাঠানো ৬ ডিজিটের কোড দিন', 'en': 'Enter the 6-digit code sent to'},
     'inPocket': {'bn': 'পকেটে আছে', 'en': 'In your pocket'},
     'statIncome': {'bn': 'আয়', 'en': 'Income'},
@@ -127,6 +134,34 @@ class AppTranslations {
     'dueAmountLabel': {'bn': 'কত বাকি', 'en': 'Remaining Due'},
     'loanTypeLentInfo': {'bn': 'এই টাকা ফেরত পেলে তা আপনার আয় হিসেবে যুক্ত হবে', 'en': 'Receiving this will be added as Income'},
     'loanTypeBorrowedInfo': {'bn': 'এই টাকা শোধ করলে তা আপনার খরচ হিসেবে যুক্ত হবে', 'en': 'Repaying this will be added as Expense'},
+    'adminConsole': {'bn': 'অ্যাডমিন কনসোল', 'en': 'Admin Console'},
+    'inactiveUserNotice': {'bn': 'আপনার অ্যাকাউন্টটি নিষ্ক্রিয়। অ্যাডমিনের সাথে যোগাযোগ করুন: limonislamborno@gmail.com', 'en': 'Your account is inactive. Please contact admin: limonislamborno@gmail.com'},
+    'adminBadge': {'bn': 'অ্যাডমিন', 'en': 'Admin'},
+    'allUsers': {'bn': 'সকল ব্যবহারকারী', 'en': 'All Users'},
+    'activeStatus': {'bn': 'সক্রিয়', 'en': 'Active'},
+    'inactiveStatus': {'bn': 'নিষ্ক্রিয়', 'en': 'Inactive'},
+    'deactivate': {'bn': 'নিষ্ক্রিয় করুন', 'en': 'Deactivate'},
+    'activate': {'bn': 'সক্রিয় করুন', 'en': 'Activate'},
+    'deleteUserData': {'bn': 'ডাটা রিসেট', 'en': 'Reset Data'},
+    'resetDataBtn': {'bn': 'ডাটা রিসেট', 'en': 'Reset Data'},
+    'deleteUserBtn': {'bn': 'ইউজার ডিলিট', 'en': 'Delete User'},
+    'deleteDataConfirm': {'bn': 'আপনি কি নিশ্চিত যে এই ইউজারের সমস্ত লেনদেন ও ধার-দেনা মুছে ফেলবেন? এটি ফিরিয়ে আনা যাবে না।', 'en': 'Are you sure you want to delete all financial data for this user? This cannot be undone.'},
+    'deleteDataSuccess': {'bn': 'ইউজারের সমস্ত ডাটা সফলভাবে মুছে ফেলা হয়েছে', 'en': 'User data deleted successfully'},
+    'deleteUser': {'bn': 'ইউজার ডিলিট', 'en': 'Delete User'},
+    'deleteUserConfirm': {'bn': 'আপনি কি নিশ্চিত যে এই ইউজারকে সম্পূর্ণরূপে মুছে ফেলতে চান? তার প্রোফাইল ও সমস্ত ডাটা স্থায়ীভাবে মুছে যাবে।', 'en': 'Are you sure you want to permanently delete this user? Their profile and all associated data will be deleted.'},
+    'deleteUserSuccess': {'bn': 'ইউজার এবং তার সমস্ত ডাটা সফলভাবে মুছে ফেলা হয়েছে', 'en': 'User and all data deleted successfully'},
+    'cannotDeleteAdmin': {'bn': 'অ্যাডমিন অ্যাকাউন্ট মুছে ফেলা যাবে না', 'en': 'Cannot delete Admin account'},
+    'statusUpdated': {'bn': 'স্ট্যাটাস আপডেট করা হয়েছে', 'en': 'Status updated successfully'},
+    'searchUser': {'bn': 'ইমেইল বা নাম দিয়ে খুঁজুন...', 'en': 'Search by email or name...'},
+    'txnCount': {'bn': 'লেনদেন', 'en': 'Txns'},
+    'loanCount': {'bn': 'ধার-দেনা', 'en': 'Loans'},
+    'joinedOn': {'bn': 'যোগদান', 'en': 'Joined'},
+    'noUsersFound': {'bn': 'কোনো ইউজার পাওয়া যায়নি', 'en': 'No users found'},
+    'confirm': {'bn': 'নিশ্চিত', 'en': 'Confirm'},
+    'cancel': {'bn': 'বাতিল', 'en': 'Cancel'},
+    'cannotModifyAdmin': {'bn': 'অ্যাডমিনের স্ট্যাটাস পরিবর্তন করা যাবে না', 'en': 'Cannot modify Admin status'},
+    'alreadyRegistered': {'bn': 'এই ইমেইলটি দিয়ে ইতোমধ্যে অ্যাকাউন্ট তৈরি করা হয়েছে। অনুগ্রহ করে লগইন করুন।', 'en': 'This email is already registered. Please login.'},
+    'userNotRegistered': {'bn': 'এই ইমেইল দিয়ে কোনো অ্যাকাউন্ট নিবন্ধিত নেই। অনুগ্রহ করে অ্যাকাউন্ট তৈরি করুন।', 'en': 'No account found with this email. Please sign up first.'},
   };
 
   static String t(String key, String lang) {

@@ -1,9 +1,9 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:fl_chart/fl_chart.dart';
-import 'package:intl/intl.dart';
 import '../../core/constants.dart';
 import '../../core/translations.dart';
 import '../../core/ui_utils.dart';
@@ -14,6 +14,7 @@ import 'transactions_screen.dart';
 import 'loans_screen.dart';
 import 'reports_screen.dart';
 import 'planner_screen.dart';
+import 'admin_console_screen.dart';
 import '../../widgets/add_transaction_sheet.dart';
 import '../../widgets/add_loan_sheet.dart';
 import '../../widgets/add_plan_sheet.dart';
@@ -27,23 +28,67 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  String _currentTab = 'home';
+  static const List<String> _tabs = ['home', 'txns', 'loans', 'reports', 'planner', 'admin'];
+  late PageController _pageController;
+  int _currentIndex = 0;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
-  Widget _buildBody() {
-    switch (_currentTab) {
-      case 'txns':
-        return const TransactionsScreen();
-      case 'loans':
-        return const LoansScreen();
-      case 'reports':
-        return const ReportsScreen();
-      case 'planner':
-        return const PlannerScreen();
-      case 'home':
-      default:
-        return _DashboardTab(onNavigate: (tab) => setState(() => _currentTab = tab));
+  String get _currentTab => _tabs[_currentIndex];
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController(initialPage: _currentIndex);
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  void _onTabSelected(String tabKey) {
+    final index = _tabs.indexOf(tabKey);
+    if (index != -1 && index != _currentIndex) {
+      HapticFeedback.lightImpact();
+      setState(() {
+        _currentIndex = index;
+      });
+      _pageController.animateToPage(
+        index,
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeInOutCubic,
+      );
+      if (tabKey == 'home') {
+        ref.invalidate(dashboardProvider);
+      }
     }
+  }
+
+  Widget _buildBody() {
+    return PageView(
+      controller: _pageController,
+      physics: const BouncingScrollPhysics(),
+      onPageChanged: (index) {
+        if (_currentIndex != index) {
+          HapticFeedback.lightImpact();
+          setState(() {
+            _currentIndex = index;
+          });
+          if (_tabs[index] == 'home') {
+            ref.invalidate(dashboardProvider);
+          }
+        }
+      },
+      children: [
+        _KeepAliveWrapper(child: _DashboardTab(onNavigate: _onTabSelected)),
+        const _KeepAliveWrapper(child: TransactionsScreen()),
+        const _KeepAliveWrapper(child: LoansScreen()),
+        const _KeepAliveWrapper(child: ReportsScreen()),
+        const _KeepAliveWrapper(child: PlannerScreen()),
+        const _KeepAliveWrapper(child: AdminConsoleScreen()),
+      ],
+    );
   }
 
   @override
@@ -89,6 +134,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   _buildDrawerItem(LucideIcons.handCoins, 'navLoans', 'loans', lang),
                   _buildDrawerItem(LucideIcons.pieChart, 'navReports', 'reports', lang),
                   _buildDrawerItem(LucideIcons.notebookPen, 'navPlanner', 'planner', lang),
+                  if (userEmail.trim().toLowerCase() == 'limonislamborno@gmail.com') ...[
+                    const SizedBox(height: 8),
+                    const Divider(color: Colors.white12, height: 1),
+                    const SizedBox(height: 8),
+                    _buildDrawerItem(LucideIcons.shieldCheck, 'adminConsole', 'admin', lang),
+                  ],
                 ],
               ),
             ),
@@ -146,6 +197,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                     GestureDetector(
                       onTap: () {
+                        HapticFeedback.selectionClick();
                         ref.read(languageProvider.notifier).state = lang == 'bn' ? 'en' : 'bn';
                       },
                       child: Container(
@@ -212,6 +264,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 elevation: 0,
                 child: const Icon(LucideIcons.plus, color: Color(0xFF3B1E00), size: 24),
                 onPressed: () {
+                  HapticFeedback.lightImpact();
                   showModalBottomSheet(
                     context: context,
                     isScrollControlled: true,
@@ -237,7 +290,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       tileColor: isActive ? AppColors.gold.withOpacity(0.18) : Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       onTap: () {
-        setState(() => _currentTab = tabKey);
+        _onTabSelected(tabKey);
         Navigator.pop(context); // Close drawer
       },
     );
@@ -245,31 +298,61 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Widget _buildBottomNavItem(IconData icon, String tabKey, String translationKey, String lang) {
     final isActive = _currentTab == tabKey;
-    return GestureDetector(
-      onTap: () => setState(() => _currentTab = tabKey),
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        width: 70,
-        height: 74,
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: isActive ? AppColors.gold : Colors.white60, size: 22),
-            const SizedBox(height: 4),
-            Text(
-              AppTranslations.t(translationKey, lang),
-              style: TextStyle(
-                color: isActive ? AppColors.gold : Colors.white60,
-                fontSize: 10,
-                fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => _onTabSelected(tabKey),
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          height: 74,
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: isActive ? AppColors.gold.withOpacity(0.18) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: isActive ? AppColors.gold : Colors.white60, size: 20),
               ),
-            ),
-          ],
+              const SizedBox(height: 2),
+              Text(
+                AppTranslations.t(translationKey, lang),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: isActive ? AppColors.gold : Colors.white60,
+                  fontSize: 10,
+                  fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
+  }
+}
+
+class _KeepAliveWrapper extends StatefulWidget {
+  final Widget child;
+  const _KeepAliveWrapper({required this.child});
+
+  @override
+  State<_KeepAliveWrapper> createState() => _KeepAliveWrapperState();
+}
+
+class _KeepAliveWrapperState extends State<_KeepAliveWrapper> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }
 
@@ -291,10 +374,23 @@ class _DashboardTab extends ConsumerWidget {
         final double lentDue = double.tryParse(data['totalLentDue'].toString()) ?? 0.0;
         final double borrowDue = double.tryParse(data['totalBorrowedDue'].toString()) ?? 0.0;
 
-        return SingleChildScrollView(
-          child: Column(
-            children: [
-              const SizedBox(height: 16),
+        return RefreshIndicator(
+          color: AppColors.gold,
+          backgroundColor: const Color(0xFF2A1240),
+          onRefresh: () async {
+            ref.invalidate(dashboardProvider);
+            ref.invalidate(transactionsProvider);
+            ref.invalidate(loansProvider);
+            ref.invalidate(plansProvider);
+            ref.invalidate(monthlyTrendProvider);
+            ref.invalidate(categoryBreakdownProvider);
+            await ref.read(dashboardProvider.future);
+          },
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+            child: Column(
+              children: [
+                const SizedBox(height: 16),
               // Circular Gauge
               Container(
                 width: 176,
@@ -316,8 +412,18 @@ class _DashboardTab extends ConsumerWidget {
                           centerSpaceRadius: 62,
                           startDegreeOffset: 270,
                           sections: [
-                            PieChartSectionData(value: pocket > 0 ? pocket : 1, color: AppColors.gold, radius: 20, showTitle: false),
-                            PieChartSectionData(value: expense > 0 ? expense : 0, color: Colors.white30, radius: 20, showTitle: false),
+                            PieChartSectionData(
+                              value: pocket < 0 ? pocket.abs() : (pocket > 0 ? pocket : 0.0001),
+                              color: pocket < 0 ? const Color(0xFFFF6F61) : AppColors.gold,
+                              radius: 20,
+                              showTitle: false,
+                            ),
+                            PieChartSectionData(
+                              value: expense > 0 ? expense : 0.0001,
+                              color: Colors.white30,
+                              radius: 20,
+                              showTitle: false,
+                            ),
                           ],
                         ),
                       ),
@@ -325,7 +431,15 @@ class _DashboardTab extends ConsumerWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(AppTranslations.t('inPocket', lang), style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                          Text(UiUtils.formatAmount(pocket, lang), style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold, fontFamily: 'Space Grotesk')),
+                          Text(
+                            UiUtils.formatAmount(pocket, lang),
+                            style: TextStyle(
+                              color: pocket < 0 ? const Color(0xFFFF9B8E) : Colors.white,
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                              fontFamily: 'Space Grotesk',
+                            ),
+                          ),
                         ],
                       ),
                     ],
@@ -371,21 +485,104 @@ class _DashboardTab extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              // Recent Transactions List (placeholder for now until we build the TxnRow)
+              // Recent Transactions List
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                child: GlassContainer(
-                  padding: const EdgeInsets.all(20),
-                  child: Center(
-                    child: Text(AppTranslations.t('noTxn', lang), style: const TextStyle(color: Colors.white70)),
-                  ),
+                child: Builder(
+                  builder: (context) {
+                    final recentList = (data['recentTransactions'] as List<dynamic>?) ?? [];
+                    if (recentList.isEmpty) {
+                      return GlassContainer(
+                        padding: const EdgeInsets.all(20),
+                        child: Center(
+                          child: Text(AppTranslations.t('noTxn', lang), style: const TextStyle(color: Colors.white70)),
+                        ),
+                      );
+                    }
+                    return Column(
+                      children: recentList.map((txn) {
+                        final isIncome = txn['type'] == 'income';
+                        final rawCat = txn['categoryId'] ?? 'other';
+                        final note = txn['note'];
+                        final dateStr = txn['txnDate'] ?? '';
+
+                        String label = rawCat.toString();
+                        if (rawCat == 'prev_month_income') {
+                          label = lang == 'bn' ? 'গত মাসের ব্যালেন্স' : 'Previous Month Balance';
+                        } else if (rawCat == 'prev_month_expense') {
+                          label = lang == 'bn' ? 'গত মাসের ঘাটতি' : 'Previous Month Deficit';
+                        } else if (rawCat == 'salary') {
+                          label = lang == 'bn' ? 'বেতন' : 'Salary';
+                        } else if (rawCat == 'food') {
+                          label = lang == 'bn' ? 'খাবার' : 'Food';
+                        } else if (rawCat == 'rent') {
+                          label = lang == 'bn' ? 'বাসাভাড়া' : 'Rent';
+                        } else if (rawCat == 'loan_given') {
+                          label = lang == 'bn' ? 'ধার দেওয়া' : 'Loan given';
+                        } else if (rawCat == 'loan_taken') {
+                          label = lang == 'bn' ? 'ধার নেওয়া' : 'Loan taken';
+                        }
+
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: GlassContainer(
+                            padding: const EdgeInsets.all(12),
+                            borderRadius: 14,
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 32,
+                                  height: 32,
+                                  decoration: BoxDecoration(
+                                    color: (isIncome ? AppColors.income : AppColors.expense).withOpacity(0.15),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(
+                                    isIncome ? LucideIcons.arrowUpRight : LucideIcons.arrowDownRight,
+                                    color: isIncome ? AppColors.income : AppColors.expense,
+                                    size: 16,
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(label, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
+                                      if (note != null && note.toString().isNotEmpty || dateStr.isNotEmpty)
+                                        Padding(
+                                          padding: const EdgeInsets.only(top: 2),
+                                          child: Text(
+                                            '${note != null && note.toString().isNotEmpty ? note : ''}${note != null && note.toString().isNotEmpty && dateStr.isNotEmpty ? " · " : ""}${UiUtils.formatDate(dateStr, lang, format: "MMM d")}',
+                                            style: const TextStyle(color: Colors.white60, fontSize: 10.5),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                                Text(
+                                  '${isIncome ? '+' : '-'}${UiUtils.formatAmount(txn['amount'], lang)}',
+                                  style: TextStyle(
+                                    color: isIncome ? AppColors.income : AppColors.expense,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13.5,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    );
+                  },
                 ),
               ),
               const SizedBox(height: 120), // Padding to clear bottom navigation bar and FAB
             ],
           ),
-        );
-      },
+        ),
+      );
+    },
       loading: () => const Center(child: CircularProgressIndicator(color: AppColors.gold)),
       error: (err, stack) => Center(child: Text('Error: $err', style: const TextStyle(color: Colors.redAccent))),
     );

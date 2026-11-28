@@ -4,6 +4,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/constants.dart';
 import '../../core/translations.dart';
 import '../../services/auth_service.dart';
+import '../../services/api_service.dart';
+import '../../core/ui_utils.dart';
 import 'otp_screen.dart';
 
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
@@ -19,27 +21,50 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   String _error = '';
 
   Future<void> _sendOtp() async {
-    if (_emailController.text.trim().isEmpty) return;
+    final email = _emailController.text.trim();
+    if (email.isEmpty) return;
     
     setState(() {
       _isLoading = true;
       _error = '';
     });
+
+    final lang = ref.read(languageProvider);
+
     try {
-      await ref.read(authServiceProvider).resetPasswordForEmail(_emailController.text.trim());
+      // 1. Check if user is registered
+      final exists = await ref.read(apiServiceProvider).checkEmailExists(email);
+      if (!exists) {
+        if (mounted) {
+          UiUtils.showSuccessPopup(
+            context,
+            AppTranslations.t('userNotRegistered', lang),
+            icon: LucideIcons.circleAlert,
+            color: const Color(0xFFFF6F61),
+            duration: const Duration(milliseconds: 2500),
+          );
+        }
+        return;
+      }
+
+      // 2. Send Reset OTP
+      await ref.read(authServiceProvider).resetPasswordForEmail(email);
+
+      // 3. Navigate to OTP Screen (success popup is shown on OtpScreen)
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('OTP পাঠানো হয়েছে')));
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (_) => OtpScreen(email: _emailController.text.trim(), isReset: true),
+            builder: (_) => OtpScreen(email: email, isReset: true, showSentPopupOnOpen: true),
           ),
         );
       }
     } catch (e) {
-      setState(() {
-        _error = "OTP পাঠাতে সমস্যা হয়েছে। ইমেইল চেক করুন।";
-      });
+      if (mounted) {
+        setState(() {
+          _error = AppTranslations.t('errSendOtpCheckEmail', lang);
+        });
+      }
     } finally {
       if (mounted) {
         setState(() {

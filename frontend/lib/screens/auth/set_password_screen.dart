@@ -53,8 +53,9 @@ class _SetPasswordScreenState extends ConsumerState<SetPasswordScreen> {
         );
       }
     } catch (e) {
+      final lang = ref.read(languageProvider);
       setState(() {
-        _error = "পাসওয়ার্ড সেট করতে সমস্যা হয়েছে।";
+        _error = AppTranslations.t('errSetPassFailed', lang);
       });
     } finally {
       if (mounted) {
