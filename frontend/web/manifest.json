@@ -1,6 +1,6 @@
 {
-    "name": "my_poysha",
-    "short_name": "my_poysha",
+    "name": "MyPoysha",
+    "short_name": "MyPoysha",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
