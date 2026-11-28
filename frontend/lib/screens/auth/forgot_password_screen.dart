@@ -79,17 +79,15 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     final lang = ref.watch(languageProvider);
 
     return Scaffold(
-      body: Stack(
-        children: [
-          Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xFF4A2470), Color(0xFF7A3B8F), Color(0xFFB25A7A), Color(0xFFE8935C)],
-              ),
-            ),
-            child: SafeArea(
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFF4A2470), Color(0xFF7A3B8F), Color(0xFFB25A7A), Color(0xFFE8935C)],
+          ),
+        ),
+        child: SafeArea(
           bottom: false,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -163,18 +161,19 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                           height: 54,
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.gold,
+                              backgroundColor: _isLoading ? const Color(0xFF2E1538) : AppColors.gold,
+                              side: _isLoading ? const BorderSide(color: Colors.white24, width: 1.2) : BorderSide.none,
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                               elevation: 0,
                             ),
-                            onPressed: _isLoading ? null : _sendOtp,
+                            onPressed: _isLoading ? () {} : _sendOtp,
                             child: _isLoading
                                 ? const SizedBox(
-                                    width: 22,
-                                    height: 22,
+                                    width: 24,
+                                    height: 24,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2.5,
-                                      color: AppColors.ink,
+                                      color: AppColors.gold,
                                     ),
                                   )
                                 : Text(AppTranslations.t('sendOtp', lang), style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.bold, fontSize: 16)),
@@ -189,15 +188,6 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           ),
         ),
       ),
-      if (_isLoading)
-        Container(
-          color: Colors.black45,
-          child: const Center(
-            child: CircularProgressIndicator(color: AppColors.gold),
-          ),
-        ),
-    ],
-  ),
-);
+    );
   }
 }

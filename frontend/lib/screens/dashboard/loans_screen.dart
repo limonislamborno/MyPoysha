@@ -63,10 +63,10 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              GlassContainer(
-                padding: const EdgeInsets.all(12),
+              const GlassContainer(
+                padding: EdgeInsets.all(12),
                 borderRadius: 12,
-                child: const Icon(LucideIcons.slidersHorizontal, color: Colors.white70, size: 16),
+                child: Icon(LucideIcons.slidersHorizontal, color: Colors.white70, size: 16),
               ),
             ],
           ),
@@ -112,6 +112,7 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
                 children: [
                   // Banner
                   GlassContainer(
+                    isDark: true,
                     padding: const EdgeInsets.all(16),
                     borderRadius: 20,
                     child: Column(
@@ -119,15 +120,28 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
                       children: [
                         Row(
                           children: [
-                            Icon(LucideIcons.circleDollarSign, color: _loanTab == 'lent' ? AppColors.lent : AppColors.borrow, size: 15),
+                            Icon(LucideIcons.circleDollarSign, color: _loanTab == 'lent' ? AppColors.gold : AppColors.borrow, size: 16),
                             const SizedBox(width: 8),
-                            Text(_loanTab == 'lent' ? AppTranslations.t('totalLentBanner', lang) : AppTranslations.t('totalBorrowedBanner', lang), style: const TextStyle(fontSize: 12, color: Colors.white70)),
+                            Text(
+                              _loanTab == 'lent' ? AppTranslations.t('totalLentBanner', lang) : AppTranslations.t('totalBorrowedBanner', lang),
+                              style: const TextStyle(fontSize: 12.5, color: Colors.white70, fontWeight: FontWeight.w500),
+                            ),
                           ],
                         ),
-                        const SizedBox(height: 4),
-                        Text(UiUtils.formatAmount(totalAmount, lang), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.white)),
-                        const SizedBox(height: 2),
-                        Text('${UiUtils.formatAmount(dueAmount, lang)} ${AppTranslations.t('stillDue', lang)}', style: const TextStyle(fontSize: 11.5, color: Colors.white60)),
+                        const SizedBox(height: 6),
+                        Text(
+                          UiUtils.formatAmount(totalAmount, lang),
+                          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.white),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          '${UiUtils.formatAmount(dueAmount, lang)} ${AppTranslations.t('stillDue', lang)}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: dueAmount > 0 ? const Color(0xFFFF8A80) : const Color(0xFF69F0AE),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -146,6 +160,8 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
                       final pct = amount > 0 ? (paid / amount) : 0.0;
                       final person = loan['personName']?.toString() ?? '';
                       final dueDate = loan['dueDate']?.toString() ?? '';
+                      final isFullyPaid = due <= 0;
+                      final progressClamped = pct.clamp(0.0, 1.0);
 
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 10),
@@ -159,78 +175,196 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
                             );
                           },
                           child: GlassContainer(
-                            padding: const EdgeInsets.all(14),
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                             borderRadius: 18,
                             child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(person, style: const TextStyle(color: AppColors.deepText, fontWeight: FontWeight.w600, fontSize: 14.5)),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: due == 0 ? const Color.fromRGBO(47, 191, 159, 0.18) : const Color.fromRGBO(255, 111, 97, 0.18),
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    child: Text(
-                                      due == 0 ? AppTranslations.t('paidBadge', lang) : AppTranslations.t('dueBadge', lang),
-                                      style: TextStyle(fontSize: 11, color: due == 0 ? AppColors.income : AppColors.expense),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 4),
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.baseline,
-                                textBaseline: TextBaseline.alphabetic,
-                                children: [
-                                  Text(UiUtils.formatAmount(amount, lang), style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w600)),
-                                  if (dueDate.isNotEmpty)
-                                    Padding(
-                                      padding: const EdgeInsets.only(left: 8, top: 2),
-                                      child: Text('${AppTranslations.t('dueDateLabel', lang)}: ${UiUtils.formatDate(dueDate, lang)}', style: TextStyle(color: (due == 0) ? AppColors.income : const Color(0xFFE8935C), fontSize: 11.5)),
-                                    ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              Container(
-                                height: 6,
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.5),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Expanded(
-                                      flex: (pct * 100).toInt(),
-                                      child: Container(
-                                        decoration: BoxDecoration(
-                                          color: _loanTab == 'lent' ? AppColors.lent : AppColors.borrow,
-                                          borderRadius: BorderRadius.circular(10),
+                                    Row(
+                                      children: [
+                                        Container(
+                                          width: 32,
+                                          height: 32,
+                                          decoration: BoxDecoration(
+                                            color: _loanTab == 'lent'
+                                                ? AppColors.lent.withOpacity(0.2)
+                                                : AppColors.borrow.withOpacity(0.2),
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: Icon(
+                                            _loanTab == 'lent' ? LucideIcons.arrowUpRight : LucideIcons.arrowDownLeft,
+                                            color: _loanTab == 'lent' ? const Color(0xFFB57D06) : const Color(0xFF2A59A8),
+                                            size: 16,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Text(
+                                          person,
+                                          style: const TextStyle(
+                                            color: AppColors.deepText,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 15.5,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                      decoration: BoxDecoration(
+                                        color: isFullyPaid ? const Color(0xFFE6F7F0) : const Color(0xFFFFECEB),
+                                        borderRadius: BorderRadius.circular(20),
+                                        border: Border.all(
+                                          color: isFullyPaid ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+                                          width: 1.2,
                                         ),
                                       ),
-                                    ),
-                                    Expanded(
-                                      flex: ((1 - pct) * 100).toInt(),
-                                      child: const SizedBox(),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            isFullyPaid ? LucideIcons.checkCheck : LucideIcons.clock,
+                                            size: 13,
+                                            color: isFullyPaid ? const Color(0xFF047857) : const Color(0xFFB91C1C),
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            isFullyPaid ? AppTranslations.t('paidBadge', lang) : AppTranslations.t('dueBadge', lang),
+                                            style: TextStyle(
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: isFullyPaid ? const Color(0xFF047857) : const Color(0xFFB91C1C),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ],
                                 ),
-                              ),
-                              const SizedBox(height: 6),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text('${AppTranslations.t('paidSoFar', lang)} ${UiUtils.formatAmount(paid, lang)}', style: const TextStyle(color: Colors.white60, fontSize: 11.5)),
-                                  if (dueDate.isNotEmpty)
-                                    Text('${AppTranslations.t('dueDateLabel', lang)} $dueDate', style: const TextStyle(color: Colors.white60, fontSize: 11.5)),
-                                ],
-                              )
-                            ],
+                                const SizedBox(height: 12),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          AppTranslations.t('totalAmountLabel', lang),
+                                          style: const TextStyle(
+                                            color: Color(0xFF5D4A6D),
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          UiUtils.formatAmount(amount, lang),
+                                          style: const TextStyle(
+                                            color: AppColors.deepText,
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    Column(
+                                      crossAxisAlignment: CrossAxisAlignment.end,
+                                      children: [
+                                        Text(
+                                          AppTranslations.t('dueAmountLabel', lang),
+                                          style: TextStyle(
+                                            color: isFullyPaid ? const Color(0xFF047857) : const Color(0xFFB91C1C),
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          UiUtils.formatAmount(isFullyPaid ? 0 : due, lang),
+                                          style: TextStyle(
+                                            color: isFullyPaid ? const Color(0xFF047857) : const Color(0xFFB91C1C),
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                                Container(
+                                  height: 6,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFDED0E6),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      if (progressClamped > 0)
+                                        Expanded(
+                                          flex: (progressClamped * 100).toInt(),
+                                          child: Container(
+                                            decoration: BoxDecoration(
+                                              color: isFullyPaid
+                                                  ? const Color(0xFF10B981)
+                                                  : (_loanTab == 'lent' ? const Color(0xFFD97706) : const Color(0xFF2563EB)),
+                                              borderRadius: BorderRadius.circular(10),
+                                            ),
+                                          ),
+                                        ),
+                                      if (progressClamped < 1.0)
+                                        Expanded(
+                                          flex: ((1.0 - progressClamped) * 100).toInt(),
+                                          child: const SizedBox(),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        const Icon(LucideIcons.circleCheck, size: 13, color: Color(0xFF4A3859)),
+                                        const SizedBox(width: 5),
+                                        Text(
+                                          '${AppTranslations.t('paidSoFar', lang)}: ${UiUtils.formatAmount(paid, lang)}',
+                                          style: const TextStyle(
+                                            color: AppColors.deepText,
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    if (dueDate.isNotEmpty)
+                                      Row(
+                                        children: [
+                                          Icon(
+                                            LucideIcons.calendarClock,
+                                            size: 13,
+                                            color: !isFullyPaid ? const Color(0xFFB91C1C) : const Color(0xFF4A3859),
+                                          ),
+                                          const SizedBox(width: 5),
+                                          Text(
+                                            '${AppTranslations.t('dueDateLabel', lang)}: ${UiUtils.formatDate(dueDate, lang, format: "dd MMM yyyy")}',
+                                            style: TextStyle(
+                                              color: !isFullyPaid ? const Color(0xFFB91C1C) : AppColors.deepText,
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                  ],
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
                         ),
                       );
                     }),

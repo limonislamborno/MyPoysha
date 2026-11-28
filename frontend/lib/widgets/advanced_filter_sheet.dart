@@ -9,8 +9,14 @@ import '../../core/ui_utils.dart';
 class AdvancedFilterSheet extends ConsumerStatefulWidget {
   final Map<String, dynamic>? initialFilters;
   final Map<String, Map<String, dynamic>> catData;
+  final String activeType; // 'all', 'income', 'expense'
 
-  const AdvancedFilterSheet({super.key, this.initialFilters, required this.catData});
+  const AdvancedFilterSheet({
+    super.key,
+    this.initialFilters,
+    required this.catData,
+    this.activeType = 'all',
+  });
 
   @override
   ConsumerState<AdvancedFilterSheet> createState() => _AdvancedFilterSheetState();
@@ -23,11 +29,24 @@ class _AdvancedFilterSheetState extends ConsumerState<AdvancedFilterSheet> {
   final _minController = TextEditingController();
   final _maxController = TextEditingController();
 
+  Iterable<String> get _availableCategoryKeys {
+    if (widget.activeType == 'income') {
+      return widget.catData.keys.where((k) => widget.catData[k]?['type'] == 'income');
+    } else if (widget.activeType == 'expense') {
+      return widget.catData.keys.where((k) => widget.catData[k]?['type'] == 'expense');
+    }
+    return widget.catData.keys;
+  }
+
   @override
   void initState() {
     super.initState();
     final f = widget.initialFilters ?? {};
-    _selectedCategories = List<String>.from(f['categories'] ?? []);
+    final rawCats = List<String>.from(f['categories'] ?? []);
+    if (widget.activeType != 'all') {
+      rawCats.removeWhere((c) => widget.catData[c]?['type'] != widget.activeType);
+    }
+    _selectedCategories = rawCats;
     _fromDate = f['fromDate'];
     _toDate = f['toDate'];
     if (f['minAmount'] != null) _minController.text = f['minAmount'].toString();
@@ -113,29 +132,46 @@ class _AdvancedFilterSheetState extends ConsumerState<AdvancedFilterSheet> {
                 const SizedBox(height: 16),
 
                 // Categories
-                Text(AppTranslations.t('categoryLabelMulti', lang), style: const TextStyle(fontFamily: 'Hind Siliguri', color: AppColors.muted, fontSize: 12.5)),
+                Text(
+                  widget.activeType == 'income'
+                      ? (lang == 'bn' ? 'আয়ের ক্যাটাগরি' : 'Income Categories')
+                      : widget.activeType == 'expense'
+                          ? (lang == 'bn' ? 'খরচের ক্যাটাগরি' : 'Expense Categories')
+                          : AppTranslations.t('categoryLabelMulti', lang),
+                  style: const TextStyle(fontFamily: 'Hind Siliguri', color: AppColors.muted, fontSize: 12.5),
+                ),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
-                  children: widget.catData.keys.map((c) {
+                  children: _availableCategoryKeys.map((c) {
                     final isSelected = _selectedCategories.contains(c);
                     final catName = widget.catData[c]?[lang] ?? c;
                     return GestureDetector(
                       onTap: () {
                         setState(() {
-                          if (isSelected) _selectedCategories.remove(c);
-                          else _selectedCategories.add(c);
+                          if (isSelected) {
+                            _selectedCategories.remove(c);
+                          } else {
+                            _selectedCategories.add(c);
+                          }
                         });
                       },
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                         decoration: BoxDecoration(
-                          color: isSelected ? AppColors.deepText : Colors.white.withOpacity(0.6),
+                          color: isSelected ? AppColors.deepText : Colors.white.withValues(alpha: 0.6),
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(color: isSelected ? AppColors.deepText : Colors.white),
                         ),
-                        child: Text(catName, style: TextStyle(color: isSelected ? Colors.white : AppColors.ink, fontSize: 12)),
+                        child: Text(
+                          catName,
+                          style: TextStyle(
+                            color: isSelected ? Colors.white : AppColors.ink,
+                            fontSize: 12,
+                            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                          ),
+                        ),
                       ),
                     );
                   }).toList(),

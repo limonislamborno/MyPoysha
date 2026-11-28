@@ -112,8 +112,11 @@ class ApiService {
     return response.data as Map<String, dynamic>;
   }
 
-  Future<void> deleteAdminUserData(String userId) async {
-    await _dio.delete('/admin/users/$userId/data');
+  Future<void> deleteAdminUserData(String userId, {String? month}) async {
+    await _dio.delete(
+      '/admin/users/$userId/data',
+      queryParameters: (month != null && month.isNotEmpty) ? {'month': month} : null,
+    );
   }
 
   Future<void> deleteAdminUser(String userId) async {
@@ -177,9 +180,8 @@ class ApiService {
     return response.data as List<dynamic>;
   }
 
-  Future<List<dynamic>> getCategoryBreakdown(String month) async {
-    print('DEBUG: Requesting category breakdown for month: "$month"');
-    final response = await _dio.get('/reports/category-breakdown', queryParameters: {'month': month});
+  Future<List<dynamic>> getCategoryBreakdown(String month, {String type = 'expense'}) async {
+    final response = await _dio.get('/reports/category-breakdown', queryParameters: {'month': month, 'type': type});
     return response.data as List<dynamic>;
   }
 

@@ -23,8 +23,6 @@ class PdfReportService {
     final double totalExpense = double.tryParse(statementData['totalExpense']?.toString() ?? '0') ?? 0;
     final double netBalance = double.tryParse(statementData['netBalance']?.toString() ?? '0') ?? 0;
 
-    final List<dynamic> incomeCategories = statementData['incomeCategories'] as List<dynamic>? ?? [];
-    final List<dynamic> expenseCategories = statementData['expenseCategories'] as List<dynamic>? ?? [];
     final List<dynamic> allTransactions = statementData['transactions'] as List<dynamic>? ?? [];
 
     final incomeTransactions = allTransactions.where((t) => t['type'] == 'income').toList();
@@ -98,31 +96,8 @@ class PdfReportService {
             accentColor: incomeColor,
             boldFont: boldFont,
           ),
-          pw.SizedBox(height: 8),
+          pw.SizedBox(height: 10),
 
-          if (incomeCategories.isNotEmpty) ...[
-            pw.Text(
-              lang == 'bn' ? 'আয়ের উৎস ও ক্যাটাগরি অনুযায়ী সংক্ষেপ:' : 'Income by Source / Category:',
-              style: pw.TextStyle(font: boldFont, fontSize: 10.5, color: textDark),
-            ),
-            pw.SizedBox(height: 6),
-            _buildCategoryTable(
-              categories: incomeCategories,
-              totalAmount: totalIncome,
-              lightBg: lightBg,
-              mainFont: mainFont,
-              boldFont: boldFont,
-              lang: lang,
-              isIncome: true,
-            ),
-            pw.SizedBox(height: 12),
-          ],
-
-          pw.Text(
-            lang == 'bn' ? 'আয়ের সকল লেনদেন:' : 'Itemized Income Transactions:',
-            style: pw.TextStyle(font: boldFont, fontSize: 10.5, color: textDark),
-          ),
-          pw.SizedBox(height: 6),
           _buildDedicatedTransactionsTable(
             transactions: incomeTransactions,
             accentColor: incomeColor,
@@ -141,7 +116,7 @@ class PdfReportService {
             boldFont: boldFont,
             lang: lang,
           ),
-          pw.SizedBox(height: 28),
+          pw.SizedBox(height: 24),
 
           // ==========================================
           // SECTION 2: COST / EXPENSE DETAILS (খরচের আলাদা বিবরণ)
@@ -151,31 +126,8 @@ class PdfReportService {
             accentColor: expenseColor,
             boldFont: boldFont,
           ),
-          pw.SizedBox(height: 8),
+          pw.SizedBox(height: 10),
 
-          if (expenseCategories.isNotEmpty) ...[
-            pw.Text(
-              lang == 'bn' ? 'খাত অনুযায়ী খরচের সংক্ষেপ:' : 'Expense by Category:',
-              style: pw.TextStyle(font: boldFont, fontSize: 10.5, color: textDark),
-            ),
-            pw.SizedBox(height: 6),
-            _buildCategoryTable(
-              categories: expenseCategories,
-              totalAmount: totalExpense,
-              lightBg: lightBg,
-              mainFont: mainFont,
-              boldFont: boldFont,
-              lang: lang,
-              isIncome: false,
-            ),
-            pw.SizedBox(height: 12),
-          ],
-
-          pw.Text(
-            lang == 'bn' ? 'খরচের সকল লেনদেন:' : 'Itemized Expense Transactions:',
-            style: pw.TextStyle(font: boldFont, fontSize: 10.5, color: textDark),
-          ),
-          pw.SizedBox(height: 6),
           _buildDedicatedTransactionsTable(
             transactions: expenseTransactions,
             accentColor: expenseColor,
@@ -198,11 +150,10 @@ class PdfReportService {
       ),
     );
 
-    final monthYearName = parsedMonth != null
-        ? DateFormat('MMMM_yyyy').format(parsedMonth)
+    final monthYearStr = parsedMonth != null
+        ? DateFormat('MMMM-yyyy').format(parsedMonth)
         : month;
-    final currentTimeStr = DateFormat('hh-mm-a').format(DateTime.now());
-    final fileName = 'MyPoysha_Statement_${monthYearName}_$currentTimeStr.pdf';
+    final fileName = 'MyPoysha $monthYearStr Summery Report.pdf';
 
     await Printing.layoutPdf(
       name: fileName,
@@ -546,7 +497,8 @@ class PdfReportService {
           final catName = lang == 'bn'
               ? (t['categoryNameBn'] ?? _getCategoryName(rawCat, lang))
               : (t['categoryNameEn'] ?? _getCategoryName(rawCat, lang));
-          final note = t['note']?.toString() ?? '-';
+          final rawNote = t['note']?.toString() ?? '-';
+          final note = rawNote.replaceAll(RegExp(r'\s*\(\s*(null)?\s*\)'), '').trim();
           final displayDate = lang == 'bn' ? UiUtils.toBangla(date, 'bn') : date;
 
           return pw.TableRow(

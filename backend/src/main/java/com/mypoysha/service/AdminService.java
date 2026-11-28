@@ -12,9 +12,12 @@ import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 public class AdminService {
@@ -26,6 +29,7 @@ public class AdminService {
     private final LoanRepository loanRepository;
     private final LoanPaymentRepository loanPaymentRepository;
     private final PlanRepository planRepository;
+    private final MonthlyCarryoverService monthlyCarryoverService;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -34,12 +38,14 @@ public class AdminService {
                         TransactionRepository transactionRepository,
                         LoanRepository loanRepository,
                         LoanPaymentRepository loanPaymentRepository,
-                        PlanRepository planRepository) {
+                        PlanRepository planRepository,
+                        MonthlyCarryoverService monthlyCarryoverService) {
         this.profileRepository = profileRepository;
         this.transactionRepository = transactionRepository;
         this.loanRepository = loanRepository;
         this.loanPaymentRepository = loanPaymentRepository;
         this.planRepository = planRepository;
+        this.monthlyCarryoverService = monthlyCarryoverService;
     }
 
     public void verifyAdmin(String callerEmail) {
@@ -96,8 +102,85 @@ public class AdminService {
 
     @Transactional
     public void deleteUserData(String callerEmail, UUID targetUserId) {
+        deleteUserData(callerEmail, targetUserId, null);
+    }
+
+    @Transactional
+    public void deleteUserData(String callerEmail, UUID targetUserId, String monthStr) {
         verifyAdmin(callerEmail);
 
+        if (monthStr != null && !monthStr.trim().isEmpty() && !"all".equalsIgnoreCase(monthStr.trim())) {
+            YearMonth targetMonth = YearMonth.parse(monthStr.trim());
+            deleteUserMonthData(targetUserId, targetMonth);
+        } else {
+            deleteAllUserData(targetUserId);
+        }
+        monthlyCarryoverService.syncMonthlyCarryover(targetUserId);
+    }
+
+    private void deleteUserMonthData(UUID targetUserId, YearMonth targetMonth) {
+        // 1. Transactions in targetMonth
+        List<Transaction> monthTxns = transactionRepository.findByUserId(targetUserId).stream()
+                .filter(t -> t.getTxnDate() != null && YearMonth.from(t.getTxnDate()).equals(targetMonth))
+                .collect(Collectors.toList());
+
+        for (Transaction t : monthTxns) {
+            try {
+                entityManager.createNativeQuery(
+                    "UPDATE loan_payments SET transaction_id = NULL WHERE transaction_id = :txnId"
+                ).setParameter("txnId", t.getId()).executeUpdate();
+            } catch (Exception ignored) {
+            }
+            t.setLinkedLoan(null);
+        }
+        transactionRepository.saveAllAndFlush(monthTxns);
+        transactionRepository.deleteAll(monthTxns);
+        transactionRepository.flush();
+
+        // 2. Loan payments in targetMonth
+        List<Loan> userLoans = loanRepository.findByUserId(targetUserId);
+        for (Loan l : userLoans) {
+            List<LoanPayment> payments = loanPaymentRepository.findByLoanId(l.getId()).stream()
+                    .filter(p -> p.getPaymentDate() != null && YearMonth.from(p.getPaymentDate()).equals(targetMonth))
+                    .collect(Collectors.toList());
+            for (LoanPayment p : payments) {
+                if (l.getPaidAmount() != null && p.getAmount() != null) {
+                    BigDecimal newPaid = l.getPaidAmount().subtract(p.getAmount());
+                    l.setPaidAmount(newPaid.compareTo(BigDecimal.ZERO) < 0 ? BigDecimal.ZERO : newPaid);
+                }
+            }
+            loanRepository.saveAndFlush(l);
+            loanPaymentRepository.deleteAll(payments);
+            loanPaymentRepository.flush();
+        }
+
+        // 3. Loans created in targetMonth
+        List<Loan> monthLoans = userLoans.stream()
+                .filter(l -> l.getLoanDate() != null && YearMonth.from(l.getLoanDate()).equals(targetMonth))
+                .collect(Collectors.toList());
+        for (Loan l : monthLoans) {
+            try {
+                entityManager.createNativeQuery(
+                    "UPDATE transactions SET linked_loan_id = NULL WHERE linked_loan_id = :loanId"
+                ).setParameter("loanId", l.getId()).executeUpdate();
+            } catch (Exception ignored) {
+            }
+            List<LoanPayment> payments = loanPaymentRepository.findByLoanId(l.getId());
+            loanPaymentRepository.deleteAll(payments);
+        }
+        loanPaymentRepository.flush();
+        loanRepository.deleteAll(monthLoans);
+        loanRepository.flush();
+
+        // 4. Plans in targetMonth
+        List<Plan> monthPlans = planRepository.findByUserId(targetUserId).stream()
+                .filter(p -> p.getPlanDate() != null && YearMonth.from(p.getPlanDate()).equals(targetMonth))
+                .collect(Collectors.toList());
+        planRepository.deleteAll(monthPlans);
+        planRepository.flush();
+    }
+
+    private void deleteAllUserData(UUID targetUserId) {
         // 1. Unlink transactions from loan_payments
         try {
             entityManager.createNativeQuery(

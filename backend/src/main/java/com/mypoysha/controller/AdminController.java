@@ -39,9 +39,12 @@ public class AdminController {
     }
 
     @DeleteMapping("/users/{userId}/data")
-    public ResponseEntity<Map<String, Object>> deleteUserData(@PathVariable UUID userId, Authentication authentication) {
+    public ResponseEntity<Map<String, Object>> deleteUserData(
+            @PathVariable UUID userId,
+            @RequestParam(required = false) String month,
+            Authentication authentication) {
         String email = getCallerEmail(authentication);
-        adminService.deleteUserData(email, userId);
+        adminService.deleteUserData(email, userId, month);
         return ResponseEntity.ok(Map.of("success", true, "message", "User data reset successfully"));
     }
 

@@ -19,31 +19,62 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   String _searchQuery = '';
   String _filter = 'all'; // all, income, expense
   Map<String, dynamic>? _advFilters;
+  late DateTime _selectedDate;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedDate = DateTime.now();
+  }
+
+  String get _currentMonthStr =>
+      '${_selectedDate.year}-${_selectedDate.month.toString().padLeft(2, '0')}';
+
+  void _previousMonth() {
+    setState(() {
+      _selectedDate = DateTime(_selectedDate.year, _selectedDate.month - 1);
+      if (_advFilters != null && (_advFilters!['fromDate'] != null || _advFilters!['toDate'] != null)) {
+        _advFilters!['fromDate'] = null;
+        _advFilters!['toDate'] = null;
+      }
+    });
+  }
+
+  void _nextMonth() {
+    setState(() {
+      _selectedDate = DateTime(_selectedDate.year, _selectedDate.month + 1);
+      if (_advFilters != null && (_advFilters!['fromDate'] != null || _advFilters!['toDate'] != null)) {
+        _advFilters!['fromDate'] = null;
+        _advFilters!['toDate'] = null;
+      }
+    });
+  }
 
   static const Map<String, Map<String, dynamic>> _catData = {
-    'food': {'color': Color(0xFFFF6F61), 'icon': LucideIcons.utensilsCrossed, 'bn': 'খাবার', 'en': 'Food'},
-    'rent': {'color': Color(0xFFD89A4E), 'icon': LucideIcons.home, 'bn': 'বাসাভাড়া', 'en': 'Rent'},
-    'transport': {'color': Color(0xFF6FA0E8), 'icon': LucideIcons.bus, 'bn': 'যাতায়াত', 'en': 'Transport'},
-    'bills': {'color': Color(0xFFE8B84B), 'icon': LucideIcons.zap, 'bn': 'বিল', 'en': 'Bills'},
-    'shopping': {'color': Color(0xFFB27FE8), 'icon': LucideIcons.shoppingBag, 'bn': 'কেনাকাটা', 'en': 'Shopping'},
-    'health': {'color': Color(0xFFE87FB0), 'icon': LucideIcons.heartPulse, 'bn': 'স্বাস্থ্য', 'en': 'Health'},
-    'education': {'color': Color(0xFF2FBF9F), 'icon': LucideIcons.graduationCap, 'bn': 'শিক্ষা', 'en': 'Education'},
-    'other': {'color': Color(0xFF8B7D93), 'icon': LucideIcons.moreHorizontal, 'bn': 'অন্যান্য', 'en': 'Other'},
-    'loan_given': {'color': AppColors.lent, 'icon': LucideIcons.handCoins, 'bn': 'ধার দেওয়া', 'en': 'Loan given'},
-    'loan_repay_expense': {'color': AppColors.expense, 'icon': LucideIcons.handCoins, 'bn': 'ধার শোধ করলাম', 'en': 'Loan repaid by me'},
-    'salary': {'color': AppColors.income, 'icon': LucideIcons.briefcase, 'bn': 'বেতন', 'en': 'Salary'},
-    'business': {'color': AppColors.income, 'icon': LucideIcons.trendingUp, 'bn': 'ব্যবসা', 'en': 'Business'},
-    'other_income': {'color': AppColors.income, 'icon': LucideIcons.gift, 'bn': 'অন্যান্য আয়', 'en': 'Other income'},
-    'loan_taken': {'color': AppColors.income, 'icon': LucideIcons.handCoins, 'bn': 'ধার নেওয়া', 'en': 'Loan taken'},
-    'loan_repay_income': {'color': AppColors.income, 'icon': LucideIcons.handCoins, 'bn': 'ধার ফেরত পেলাম', 'en': 'Loan repaid to me'},
-    'prev_month_income': {'color': AppColors.income, 'icon': LucideIcons.sparkles, 'bn': 'গত মাসের ব্যালেন্স', 'en': 'Previous Month Balance'},
-    'prev_month_expense': {'color': AppColors.expense, 'icon': LucideIcons.history, 'bn': 'গত মাসের ঘাটতি', 'en': 'Previous Month Deficit'},
+    'food': {'color': Color(0xFFFF6F61), 'icon': LucideIcons.utensilsCrossed, 'bn': 'খাবার', 'en': 'Food', 'type': 'expense'},
+    'rent': {'color': Color(0xFFD89A4E), 'icon': LucideIcons.home, 'bn': 'বাসাভাড়া', 'en': 'Rent', 'type': 'expense'},
+    'transport': {'color': Color(0xFF6FA0E8), 'icon': LucideIcons.bus, 'bn': 'যাতায়াত', 'en': 'Transport', 'type': 'expense'},
+    'bills': {'color': Color(0xFFE8B84B), 'icon': LucideIcons.zap, 'bn': 'বিল', 'en': 'Bills', 'type': 'expense'},
+    'shopping': {'color': Color(0xFFB27FE8), 'icon': LucideIcons.shoppingBag, 'bn': 'কেনাকাটা', 'en': 'Shopping', 'type': 'expense'},
+    'health': {'color': Color(0xFFE87FB0), 'icon': LucideIcons.heartPulse, 'bn': 'স্বাস্থ্য', 'en': 'Health', 'type': 'expense'},
+    'education': {'color': Color(0xFF2FBF9F), 'icon': LucideIcons.graduationCap, 'bn': 'শিক্ষা', 'en': 'Education', 'type': 'expense'},
+    'other': {'color': Color(0xFF8B7D93), 'icon': LucideIcons.moreHorizontal, 'bn': 'অন্যান্য', 'en': 'Other', 'type': 'expense'},
+    'loan_given': {'color': AppColors.lent, 'icon': LucideIcons.handCoins, 'bn': 'ধার দেওয়া', 'en': 'Loan given', 'type': 'expense'},
+    'loan_repay_expense': {'color': AppColors.expense, 'icon': LucideIcons.handCoins, 'bn': 'ধার শোধ করলাম', 'en': 'Loan repaid by me', 'type': 'expense'},
+    'salary': {'color': AppColors.income, 'icon': LucideIcons.briefcase, 'bn': 'বেতন', 'en': 'Salary', 'type': 'income'},
+    'business': {'color': AppColors.income, 'icon': LucideIcons.trendingUp, 'bn': 'ব্যবসা', 'en': 'Business', 'type': 'income'},
+    'other_income': {'color': AppColors.income, 'icon': LucideIcons.gift, 'bn': 'অন্যান্য আয়', 'en': 'Other income', 'type': 'income'},
+    'loan_taken': {'color': AppColors.income, 'icon': LucideIcons.handCoins, 'bn': 'ধার নেওয়া', 'en': 'Loan taken', 'type': 'income'},
+    'loan_repay_income': {'color': AppColors.income, 'icon': LucideIcons.handCoins, 'bn': 'ধার ফেরত পেলাম', 'en': 'Loan repaid to me', 'type': 'income'},
+    'prev_month_income': {'color': AppColors.income, 'icon': LucideIcons.sparkles, 'bn': 'গত মাসের ব্যালেন্স', 'en': 'Previous Month Balance', 'type': 'income'},
+    'prev_month_expense': {'color': AppColors.expense, 'icon': LucideIcons.history, 'bn': 'গত মাসের ঘাটতি', 'en': 'Previous Month Deficit', 'type': 'expense'},
   };
 
   @override
   Widget build(BuildContext context) {
     final txnsAsync = ref.watch(transactionsProvider);
     final lang = ref.watch(languageProvider);
+    final hasCustomDate = _advFilters != null && (_advFilters!['fromDate'] != null || _advFilters!['toDate'] != null);
 
     return Column(
       children: [
@@ -54,7 +85,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         
         // Search & Filter
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
           child: Row(
             children: [
               Expanded(
@@ -89,7 +120,11 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                     context: context,
                     isScrollControlled: true,
                     backgroundColor: Colors.transparent,
-                    builder: (_) => AdvancedFilterSheet(initialFilters: _advFilters, catData: _catData),
+                    builder: (_) => AdvancedFilterSheet(
+                      initialFilters: _advFilters,
+                      catData: _catData,
+                      activeType: _filter,
+                    ),
                   );
                   if (result != null) {
                     setState(() => _advFilters = result);
@@ -103,7 +138,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                       borderRadius: 12,
                       child: Icon(LucideIcons.slidersHorizontal, color: _advFilters != null ? AppColors.gold : Colors.white70, size: 16),
                     ),
-                    if (_advFilters != null && (_advFilters!['categories'].isNotEmpty || _advFilters!['fromDate'] != null || _advFilters!['toDate'] != null || _advFilters!['minAmount'] != null || _advFilters!['maxAmount'] != null))
+                    if (_advFilters != null && ((_advFilters!['categories'] as List?)?.isNotEmpty == true || _advFilters!['fromDate'] != null || _advFilters!['toDate'] != null || _advFilters!['minAmount'] != null || _advFilters!['maxAmount'] != null))
                       Positioned(
                         top: -4,
                         right: -4,
@@ -125,7 +160,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
 
         // Type Pills
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
           child: Row(
             children: [
               _buildPill('all', AppTranslations.t('fAll', lang)),
@@ -137,34 +172,90 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           ),
         ),
 
+        // Month Selector Bar (Defaults to Current Month)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+          child: GlassContainer(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            borderRadius: 14,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                IconButton(
+                  icon: const Icon(LucideIcons.chevronLeft, color: Colors.white, size: 18),
+                  onPressed: _previousMonth,
+                  tooltip: lang == 'bn' ? 'আগের মাস' : 'Previous Month',
+                ),
+                Row(
+                  children: [
+                    const Icon(LucideIcons.calendarDays, color: AppColors.gold, size: 15),
+                    const SizedBox(width: 8),
+                    Text(
+                      hasCustomDate
+                          ? '${UiUtils.formatDate(_advFilters!['fromDate'] ?? DateTime(2000), lang, format: "MMM d")} - ${UiUtils.formatDate(_advFilters!['toDate'] ?? DateTime.now(), lang, format: "MMM d")}'
+                          : UiUtils.formatMonthYear(_selectedDate, lang),
+                      style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
+                    ),
+                    if (hasCustomDate) ...[
+                      const SizedBox(width: 8),
+                      GestureDetector(
+                        onTap: () {
+                          setState(() {
+                            _advFilters!['fromDate'] = null;
+                            _advFilters!['toDate'] = null;
+                          });
+                        },
+                        child: const Icon(LucideIcons.x, color: Colors.white70, size: 14),
+                      ),
+                    ],
+                  ],
+                ),
+                IconButton(
+                  icon: const Icon(LucideIcons.chevronRight, color: Colors.white, size: 18),
+                  onPressed: _nextMonth,
+                  tooltip: lang == 'bn' ? 'পরের মাস' : 'Next Month',
+                ),
+              ],
+            ),
+          ),
+        ),
+
         Expanded(
           child: txnsAsync.when(
             data: (txns) {
               final filteredTxns = txns.where((txn) {
+                // 1. Type filter
                 if (_filter != 'all' && txn['type'] != _filter) return false;
+
+                // 2. Search query filter
                 if (_searchQuery.isNotEmpty) {
                   final q = _searchQuery.toLowerCase();
-                  final cat = (txn['categoryId'] ?? '').toLowerCase();
-                  final note = (txn['note'] ?? '').toLowerCase();
+                  final cat = (txn['categoryId'] ?? '').toString().toLowerCase();
+                  final note = (txn['note'] ?? '').toString().toLowerCase();
                   if (!cat.contains(q) && !note.contains(q)) return false;
                 }
 
+                // 3. Date filtering: custom range if set in _advFilters, else default to selected month
+                final dateStr = (txn['txnDate'] ?? '').toString();
+                if (hasCustomDate) {
+                  final from = _advFilters!['fromDate'] as DateTime?;
+                  final to = _advFilters!['toDate'] as DateTime?;
+                  if (dateStr.isNotEmpty) {
+                    final dt = DateTime.tryParse(dateStr);
+                    if (dt != null) {
+                      if (from != null && dt.isBefore(from)) return false;
+                      if (to != null && dt.isAfter(to.add(const Duration(days: 1)))) return false;
+                    }
+                  }
+                } else {
+                  // DEFAULT TO SELECTED MONTH
+                  if (!dateStr.startsWith(_currentMonthStr)) return false;
+                }
+
+                // 4. Advanced filters: categories, min/max amount
                 if (_advFilters != null) {
                   final cats = _advFilters!['categories'] as List<String>? ?? [];
                   if (cats.isNotEmpty && !cats.contains(txn['categoryId'])) return false;
-                  
-                  final from = _advFilters!['fromDate'] as DateTime?;
-                  final to = _advFilters!['toDate'] as DateTime?;
-                  if (from != null || to != null) {
-                    final dateStr = txn['txnDate'] as String?;
-                    if (dateStr != null && dateStr.isNotEmpty) {
-                      final dt = DateTime.tryParse(dateStr);
-                      if (dt != null) {
-                        if (from != null && dt.isBefore(from)) return false;
-                        if (to != null && dt.isAfter(to.add(const Duration(days: 1)))) return false;
-                      }
-                    }
-                  }
                   
                   final minA = _advFilters!['minAmount'] as double?;
                   if (minA != null && (txn['amount'] ?? 0) < minA) return false;
@@ -191,7 +282,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                   final color = isIncome ? AppColors.income : (catMeta['color'] as Color);
                   final icon = catMeta['icon'] as IconData;
                   final label = catMeta[lang] as String? ?? rawCat;
-                  final note = txn['note'];
+                  final rawNote = txn['note']?.toString();
+                  final note = rawNote?.replaceAll(RegExp(r'\s*\(\s*(null)?\s*\)'), '').trim();
                   final dateStr = txn['txnDate'] ?? '';
 
                   return Padding(
@@ -258,7 +350,16 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   Widget _buildPill(String value, String label) {
     final isActive = _filter == value;
     return GestureDetector(
-      onTap: () => setState(() => _filter = value),
+      onTap: () {
+        setState(() {
+          _filter = value;
+          if (_advFilters != null && _advFilters!['categories'] != null && value != 'all') {
+            final cats = List<String>.from(_advFilters!['categories']);
+            cats.removeWhere((c) => _catData[c]?['type'] != value);
+            _advFilters!['categories'] = cats;
+          }
+        });
+      },
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         decoration: BoxDecoration(

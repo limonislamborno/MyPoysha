@@ -51,6 +51,8 @@ class _RepayLoanSheetState extends ConsumerState<RepayLoanSheet> {
       ref.invalidate(dashboardProvider);
       ref.invalidate(loansProvider);
       ref.invalidate(transactionsProvider);
+      ref.invalidate(monthlyTrendProvider);
+      ref.invalidate(categoryBreakdownProvider);
       if (mounted) {
         Navigator.pop(context);
         UiUtils.showSuccessPopup(context, AppTranslations.t('saveSuccess', ref.read(languageProvider)));

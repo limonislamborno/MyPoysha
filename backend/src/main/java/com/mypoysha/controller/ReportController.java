@@ -30,9 +30,10 @@ public class ReportController {
     @GetMapping("/category-breakdown")
     public ResponseEntity<List<Map<String, Object>>> getCategoryBreakdown(
             @RequestParam String month,
+            @RequestParam(required = false, defaultValue = "expense") String type,
             Authentication authentication) {
         UUID userId = (UUID) authentication.getPrincipal();
-        return ResponseEntity.ok(reportService.getCategoryBreakdown(userId, month));
+        return ResponseEntity.ok(reportService.getCategoryBreakdown(userId, month, type));
     }
 
     @GetMapping("/monthly-statement")

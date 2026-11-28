@@ -64,11 +64,16 @@ public class ReportService {
     }
 
     public List<Map<String, Object>> getCategoryBreakdown(UUID userId, String monthStr) {
+        return getCategoryBreakdown(userId, monthStr, "expense");
+    }
+
+    public List<Map<String, Object>> getCategoryBreakdown(UUID userId, String monthStr, String type) {
         monthlyCarryoverService.syncMonthlyCarryover(userId);
         YearMonth targetMonth = YearMonth.parse(monthStr);
+        String filterType = (type != null && type.equalsIgnoreCase("income")) ? "income" : "expense";
         List<Transaction> txns = transactionRepository.findByUserId(userId).stream()
                 .filter(t -> t.getTxnDate() != null && YearMonth.from(t.getTxnDate()).equals(targetMonth))
-                .filter(t -> "expense".equals(t.getType()))
+                .filter(t -> filterType.equals(t.getType()))
                 .filter(t -> !monthlyCarryoverService.isCarryoverTransaction(t))
                 .collect(Collectors.toList());
 

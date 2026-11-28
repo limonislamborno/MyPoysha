@@ -2,7 +2,6 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:intl/intl.dart';
 import '../../core/constants.dart';
 import '../../core/translations.dart';
 import '../../core/ui_utils.dart';
@@ -60,6 +59,8 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
       await ref.read(apiServiceProvider).createTransaction(data);
       ref.invalidate(dashboardProvider);
       ref.invalidate(transactionsProvider);
+      ref.invalidate(monthlyTrendProvider);
+      ref.invalidate(categoryBreakdownProvider);
       if (mounted) {
         Navigator.pop(context);
         UiUtils.showSuccessPopup(context, AppTranslations.t('saveSuccess', ref.read(languageProvider)));
@@ -260,7 +261,7 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(_selectedDate != null ? UiUtils.formatDate(_selectedDate, lang) : 'mm/dd/yyyy', style: const TextStyle(color: AppColors.ink, fontSize: 15)),
+                        Text(UiUtils.formatDate(_selectedDate, lang), style: const TextStyle(color: AppColors.ink, fontSize: 15)),
                         const Icon(LucideIcons.calendarDays, color: AppColors.ink, size: 16),
                       ],
                     ),

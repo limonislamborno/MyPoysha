@@ -63,7 +63,11 @@ public class LoanService {
         txn.setUserId(userId);
         txn.setAmount(dto.getAmount());
         txn.setTxnDate(dto.getLoanDate());
-        txn.setNote(dto.getPersonName() + " (" + dto.getNote() + ")");
+        String loanNote = dto.getPersonName();
+        if (dto.getNote() != null && !dto.getNote().trim().isEmpty() && !"null".equalsIgnoreCase(dto.getNote().trim())) {
+            loanNote += " (" + dto.getNote().trim() + ")";
+        }
+        txn.setNote(loanNote);
         txn.setLinkedLoan(savedLoan);
 
         if ("lent".equals(dto.getType())) {

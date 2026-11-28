@@ -26,9 +26,12 @@ final monthlyTrendProvider = FutureProvider<List<dynamic>>((ref) async {
   return await api.getMonthlyTrend();
 });
 
-final categoryBreakdownProvider = FutureProvider.family<List<dynamic>, String>((ref, month) async {
+final categoryBreakdownProvider = FutureProvider.family<List<dynamic>, String>((ref, query) async {
   final api = ref.read(apiServiceProvider);
-  return await api.getCategoryBreakdown(month);
+  final parts = query.split(':');
+  final month = parts[0];
+  final type = parts.length > 1 ? parts[1] : 'expense';
+  return await api.getCategoryBreakdown(month, type: type);
 });
 
 final adminUsersProvider = FutureProvider<List<dynamic>>((ref) async {

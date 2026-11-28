@@ -31,9 +31,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   static const List<String> _tabs = ['home', 'txns', 'loans', 'reports'];
   late PageController _pageController;
   int _currentIndex = 0;
+  String? _activeSubScreen; // null, 'planner', or 'admin'
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
-  String get _currentTab => _tabs[_currentIndex];
+  String get _currentTab => _activeSubScreen ?? _tabs[_currentIndex];
 
   @override
   void initState() {
@@ -49,16 +50,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   void _onTabSelected(String tabKey) {
     final index = _tabs.indexOf(tabKey);
-    if (index != -1 && index != _currentIndex) {
-      HapticFeedback.lightImpact();
-      setState(() {
+    HapticFeedback.lightImpact();
+    setState(() {
+      _activeSubScreen = null;
+      if (index != -1) {
         _currentIndex = index;
-      });
-      _pageController.animateToPage(
-        index,
-        duration: const Duration(milliseconds: 320),
-        curve: Curves.easeInOutCubic,
-      );
+      }
+    });
+
+    if (index != -1 && _pageController.hasClients) {
+      _pageController.jumpToPage(index);
       if (tabKey == 'home') {
         ref.invalidate(dashboardProvider);
       }
@@ -66,25 +67,46 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Widget _buildBody() {
-    return PageView(
-      controller: _pageController,
-      physics: const BouncingScrollPhysics(),
-      onPageChanged: (index) {
-        if (_currentIndex != index) {
-          HapticFeedback.lightImpact();
-          setState(() {
-            _currentIndex = index;
-          });
-          if (_tabs[index] == 'home') {
-            ref.invalidate(dashboardProvider);
-          }
-        }
-      },
+    return Stack(
       children: [
-        _KeepAliveWrapper(child: _DashboardTab(onNavigate: _onTabSelected)),
-        const _KeepAliveWrapper(child: TransactionsScreen()),
-        const _KeepAliveWrapper(child: LoansScreen()),
-        const _KeepAliveWrapper(child: ReportsScreen()),
+        PageView(
+          controller: _pageController,
+          physics: _activeSubScreen != null
+              ? const NeverScrollableScrollPhysics()
+              : const BouncingScrollPhysics(),
+          onPageChanged: (index) {
+            if (_currentIndex != index) {
+              HapticFeedback.lightImpact();
+              setState(() {
+                _currentIndex = index;
+              });
+              if (_tabs[index] == 'home') {
+                ref.invalidate(dashboardProvider);
+              }
+            }
+          },
+          children: [
+            _KeepAliveWrapper(child: _DashboardTab(onNavigate: _onTabSelected)),
+            const _KeepAliveWrapper(child: TransactionsScreen()),
+            const _KeepAliveWrapper(child: LoansScreen()),
+            const _KeepAliveWrapper(child: ReportsScreen()),
+          ],
+        ),
+        if (_activeSubScreen != null)
+          Positioned.fill(
+            child: Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF2A1240), Color(0xFF5A2A6B), Color(0xFF8F3F63), Color(0xFFC9683F)],
+                ),
+              ),
+              child: _activeSubScreen == 'planner'
+                  ? const _KeepAliveWrapper(child: PlannerScreen())
+                  : const _KeepAliveWrapper(child: AdminConsoleScreen()),
+            ),
+          ),
       ],
     );
   }
@@ -94,8 +116,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final lang = ref.watch(languageProvider);
     final userEmail = ref.watch(authServiceProvider).currentUser?.email ?? AppTranslations.t('demoUser', lang);
 
-    return Scaffold(
-      key: _scaffoldKey,
+    return PopScope(
+      canPop: _activeSubScreen == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _activeSubScreen != null) {
+          setState(() {
+            _activeSubScreen = null;
+          });
+        }
+      },
+      child: Scaffold(
+        key: _scaffoldKey,
       extendBodyBehindAppBar: true,
       extendBody: true,
       drawer: Drawer(
@@ -288,6 +319,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             )
           : null,
+      ),
     );
   }
 
@@ -301,53 +333,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       onTap: () {
         Navigator.pop(context); // Close drawer
         if (tabKey == 'planner') {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => Scaffold(
-                appBar: AppBar(
-                  title: Text(AppTranslations.t('navPlanner', lang), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                  backgroundColor: const Color(0xFF2A1240),
-                  elevation: 0,
-                  iconTheme: const IconThemeData(color: Colors.white),
-                ),
-                body: Container(
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xFF2A1240), Color(0xFF5A2A6B), Color(0xFF8F3F63), Color(0xFFC9683F)],
-                    ),
-                  ),
-                  child: const SafeArea(child: PlannerScreen()),
-                ),
-              ),
-            ),
-          );
+          setState(() {
+            _activeSubScreen = 'planner';
+          });
         } else if (tabKey == 'admin') {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => Scaffold(
-                appBar: AppBar(
-                  title: Text(AppTranslations.t('adminConsole', lang), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                  backgroundColor: const Color(0xFF2A1240),
-                  elevation: 0,
-                  iconTheme: const IconThemeData(color: Colors.white),
-                ),
-                body: Container(
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xFF2A1240), Color(0xFF5A2A6B), Color(0xFF8F3F63), Color(0xFFC9683F)],
-                    ),
-                  ),
-                  child: const SafeArea(child: AdminConsoleScreen()),
-                ),
-              ),
-            ),
-          );
+          setState(() {
+            _activeSubScreen = 'admin';
+          });
         } else {
           _onTabSelected(tabKey);
         }
@@ -562,7 +554,8 @@ class _DashboardTab extends ConsumerWidget {
                       children: recentList.map((txn) {
                         final isIncome = txn['type'] == 'income';
                         final rawCat = txn['categoryId'] ?? 'other';
-                        final note = txn['note'];
+                        final rawNote = txn['note']?.toString();
+                        final note = rawNote?.replaceAll(RegExp(r'\s*\(\s*(null)?\s*\)'), '').trim();
                         final dateStr = txn['txnDate'] ?? '';
 
                         String label = rawCat.toString();

@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -59,25 +60,332 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
 
   Future<void> _confirmDeleteUserData(String userId, String email) async {
     final lang = ref.read(languageProvider);
-    final confirmed = await UiUtils.showConfirmDialog(
+    bool isSpecificMonth = true;
+    DateTime selectedMonth = DateTime.now();
+
+    final result = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
-      title: AppTranslations.t('deleteUserData', lang),
-      message: AppTranslations.t('deleteDataConfirm', lang),
-      subtitle: email,
-      icon: LucideIcons.triangleAlert,
-      iconColor: const Color(0xFFFF6B6B),
-      confirmText: AppTranslations.t('confirm', lang),
-      cancelText: AppTranslations.t('cancel', lang),
-      confirmColor: const Color(0xFFE53935),
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            final monthStr = '${selectedMonth.year}-${selectedMonth.month.toString().padLeft(2, '0')}';
+            final monthLabel = UiUtils.formatMonthYear(selectedMonth, lang);
+
+            return ClipRRect(
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                child: Container(
+                  padding: EdgeInsets.only(
+                    bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
+                    left: 20,
+                    right: 20,
+                    top: 20,
+                  ),
+                  decoration: const BoxDecoration(
+                    color: Color.fromRGBO(255, 250, 244, 0.96),
+                    border: Border(top: BorderSide(color: Colors.white, width: 1.5)),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Header
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: 34,
+                                height: 34,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFC48E1A).withValues(alpha: 0.15),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(LucideIcons.rotateCcw, color: Color(0xFFC48E1A), size: 18),
+                              ),
+                              const SizedBox(width: 10),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    lang == 'bn' ? 'ইউজার ডেটা রিসেট' : 'Reset User Data',
+                                    style: const TextStyle(
+                                      color: AppColors.deepText,
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.bold,
+                                      fontFamily: 'Tiro Bangla',
+                                    ),
+                                  ),
+                                  Text(
+                                    email,
+                                    style: const TextStyle(color: AppColors.muted, fontSize: 11),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                          IconButton(
+                            icon: const Icon(LucideIcons.x, color: AppColors.muted, size: 20),
+                            onPressed: () => Navigator.pop(ctx),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 18),
+
+                      // Option 1: Specific Month
+                      GestureDetector(
+                        onTap: () {
+                          setModalState(() {
+                            isSpecificMonth = true;
+                          });
+                        },
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: isSpecificMonth ? Colors.white : Colors.white.withValues(alpha: 0.5),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: isSpecificMonth ? AppColors.gold : Colors.white,
+                              width: isSpecificMonth ? 1.8 : 1,
+                            ),
+                            boxShadow: isSpecificMonth
+                                ? [BoxShadow(color: AppColors.gold.withValues(alpha: 0.15), blurRadius: 10, offset: const Offset(0, 3))]
+                                : [],
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(
+                                    isSpecificMonth ? LucideIcons.circleCheck : LucideIcons.circle,
+                                    color: isSpecificMonth ? AppColors.gold : AppColors.muted,
+                                    size: 18,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      lang == 'bn' ? 'নির্দিষ্ট একটি মাসের ডেটা রিসেট' : 'Reset Specific Month',
+                                      style: TextStyle(
+                                        color: AppColors.deepText,
+                                        fontSize: 14,
+                                        fontWeight: isSpecificMonth ? FontWeight.bold : FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Padding(
+                                padding: const EdgeInsets.only(left: 28),
+                                child: Text(
+                                  lang == 'bn'
+                                      ? 'শুধুমাত্র নির্বাচিত মাসের লেনদেন, ধার-দেনা ও প্ল্যান মুছে যাবে।'
+                                      : 'Only transactions, loans, and plans for the selected month will be erased.',
+                                  style: const TextStyle(color: AppColors.muted, fontSize: 11.5),
+                                ),
+                              ),
+                              if (isSpecificMonth) ...[
+                                const SizedBox(height: 12),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF5EFE6),
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: const Color(0xFFE2D6C5)),
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      IconButton(
+                                        icon: const Icon(LucideIcons.chevronLeft, color: AppColors.deepText, size: 18),
+                                        onPressed: () {
+                                          setModalState(() {
+                                            selectedMonth = DateTime(selectedMonth.year, selectedMonth.month - 1);
+                                          });
+                                        },
+                                      ),
+                                      Row(
+                                        children: [
+                                          const Icon(LucideIcons.calendarDays, color: Color(0xFFC48E1A), size: 15),
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            monthLabel,
+                                            style: const TextStyle(
+                                              color: AppColors.deepText,
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      IconButton(
+                                        icon: const Icon(LucideIcons.chevronRight, color: AppColors.deepText, size: 18),
+                                        onPressed: () {
+                                          setModalState(() {
+                                            selectedMonth = DateTime(selectedMonth.year, selectedMonth.month + 1);
+                                          });
+                                        },
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 12),
+
+                      // Option 2: All Data (All Time)
+                      GestureDetector(
+                        onTap: () {
+                          setModalState(() {
+                            isSpecificMonth = false;
+                          });
+                        },
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: !isSpecificMonth ? Colors.white : Colors.white.withValues(alpha: 0.5),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: !isSpecificMonth ? const Color(0xFFE53935) : Colors.white,
+                              width: !isSpecificMonth ? 1.8 : 1,
+                            ),
+                            boxShadow: !isSpecificMonth
+                                ? [BoxShadow(color: const Color(0xFFE53935).withValues(alpha: 0.15), blurRadius: 10, offset: const Offset(0, 3))]
+                                : [],
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(
+                                    !isSpecificMonth ? LucideIcons.circleCheck : LucideIcons.circle,
+                                    color: !isSpecificMonth ? const Color(0xFFE53935) : AppColors.muted,
+                                    size: 18,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      lang == 'bn' ? 'সকল ডেটা সম্পূর্ণ মুছে ফেলুন (শুরু থেকে সব)' : 'Reset All Data (All Time)',
+                                      style: TextStyle(
+                                        color: !isSpecificMonth ? const Color(0xFFD32F2F) : AppColors.deepText,
+                                        fontSize: 14,
+                                        fontWeight: !isSpecificMonth ? FontWeight.bold : FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Padding(
+                                padding: const EdgeInsets.only(left: 28),
+                                child: Text(
+                                  lang == 'bn'
+                                      ? 'এই ইউজারের শুরু থেকে আজকের সমস্ত লেনদেন, ধার-দেনা ও প্ল্যান সম্পূর্ণ মুছে যাবে।'
+                                      : 'All financial transactions, loans, and plans from the very beginning will be permanently deleted.',
+                                  style: const TextStyle(color: AppColors.muted, fontSize: 11.5),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 24),
+
+                      // Action Buttons
+                      Row(
+                        children: [
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () => Navigator.pop(ctx),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(vertical: 13),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: Colors.black12),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  AppTranslations.t('cancel', lang),
+                                  style: const TextStyle(color: AppColors.deepText, fontSize: 14, fontWeight: FontWeight.bold),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () {
+                                Navigator.pop(ctx, {
+                                  'isSpecificMonth': isSpecificMonth,
+                                  'month': monthStr,
+                                  'monthLabel': monthLabel,
+                                });
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(vertical: 13),
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: isSpecificMonth
+                                        ? [const Color(0xFFE5A020), const Color(0xFFC48E1A)]
+                                        : [const Color(0xFFE53935), const Color(0xFFC62828)],
+                                  ),
+                                  borderRadius: BorderRadius.circular(12),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: (isSpecificMonth ? const Color(0xFFE5A020) : const Color(0xFFE53935)).withValues(alpha: 0.35),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ],
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  isSpecificMonth
+                                      ? (lang == 'bn' ? '$monthLabel মুছুন' : 'Reset $monthLabel')
+                                      : (lang == 'bn' ? 'সব ডেটা মুছুন' : 'Reset Everything'),
+                                  style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.bold),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
 
-    if (confirmed == true) {
+    if (result != null) {
+      final isMonth = result['isSpecificMonth'] == true;
+      final month = isMonth ? (result['month'] as String) : null;
+      final label = result['monthLabel'] as String? ?? '';
+
       HapticFeedback.heavyImpact();
       setState(() {
         _loadingUserIds.add(userId);
       });
       try {
-        await ref.read(apiServiceProvider).deleteAdminUserData(userId);
+        await ref.read(apiServiceProvider).deleteAdminUserData(userId, month: month);
         ref.invalidate(adminUsersProvider);
         ref.invalidate(dashboardProvider);
         ref.invalidate(transactionsProvider);
@@ -88,17 +396,18 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
         if (mounted) {
           UiUtils.showSuccessPopup(
             context,
-            AppTranslations.t('deleteDataSuccess', lang),
+            isMonth
+                ? (lang == 'bn' ? '$label মাসের ডেটা সফলভাবে রিসেট হয়েছে' : 'Data reset successfully for $label')
+                : (lang == 'bn' ? 'সমস্ত ডেটা সফলভাবে মুছে ফেলা হয়েছে' : 'All user data reset successfully'),
             icon: LucideIcons.rotateCcw,
             color: const Color(0xFFFFB26B),
           );
         }
       } catch (e) {
         if (mounted) {
-          final lang = ref.read(languageProvider);
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(lang == 'bn' ? 'ডেটা রিসেট করতে ব্যর্থ হয়েছে' : 'Failed to reset user data'),
+              content: Text(lang == 'bn' ? 'ডেটা রিসেট করতে ব্যর্থ হয়েছে: $e' : 'Failed to reset user data: $e'),
               backgroundColor: Colors.red.shade700,
             ),
           );
