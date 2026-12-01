@@ -178,8 +178,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 border: Border(top: BorderSide(color: Colors.white12)),
               ),
               child: ListTile(
-                leading: const Icon(LucideIcons.logOut, color: Color(0xFFFF9B8E), size: 20),
-                title: Text(AppTranslations.t('logout', lang), style: const TextStyle(color: Color(0xFFFF9B8E), fontSize: 14)),
+                leading: const Icon(LucideIcons.logOut, color: AppColors.gold, size: 20),
+                title: Text(AppTranslations.t('logout', lang), style: const TextStyle(color: Color(0xFFEDE3F5), fontSize: 14)),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 onTap: () async {
                   final confirmed = await UiUtils.showConfirmDialog(
@@ -187,10 +187,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     title: AppTranslations.t('logout', lang),
                     message: lang == 'bn' ? 'আপনি কি নিশ্চিত যে লগআউট করতে চান?' : 'Are you sure you want to log out?',
                     icon: LucideIcons.logOut,
-                    iconColor: const Color(0xFFFF9B8E),
+                    iconColor: AppColors.gold,
                     confirmText: AppTranslations.t('logout', lang),
                     cancelText: AppTranslations.t('cancel', lang),
-                    confirmColor: const Color(0xFFE53935),
+                    confirmColor: AppColors.deepText,
                   );
                   if (confirmed != true) return;
                   await ref.read(authServiceProvider).logout();
@@ -287,7 +287,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ),
       ),
-      floatingActionButton: (_currentTab == 'home' || _currentTab == 'txns' || _currentTab == 'loans' || _currentTab == 'planner')
+      floatingActionButton: (_currentTab == 'home' || _currentTab == 'txns' || _currentTab == 'loans')
           ? Container(
               width: 50,
               height: 50,

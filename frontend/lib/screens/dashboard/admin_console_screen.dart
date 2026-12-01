@@ -512,13 +512,6 @@ class _AdminConsoleScreenState extends ConsumerState<AdminConsoleScreen> {
                   ],
                 ),
               ),
-              IconButton(
-                icon: const Icon(LucideIcons.refreshCw, color: Colors.white70, size: 20),
-                onPressed: () {
-                  HapticFeedback.lightImpact();
-                  ref.invalidate(adminUsersProvider);
-                },
-              ),
             ],
           ),
         ),

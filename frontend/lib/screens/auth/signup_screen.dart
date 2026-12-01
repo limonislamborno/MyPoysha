@@ -161,8 +161,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                           height: 54,
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: _isLoading ? const Color(0xFF2E1538) : AppColors.gold,
-                              side: _isLoading ? const BorderSide(color: Colors.white24, width: 1.2) : BorderSide.none,
+                              backgroundColor: AppColors.gold,
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                               elevation: 0,
                             ),
@@ -173,7 +172,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                                     height: 24,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2.5,
-                                      color: AppColors.gold,
+                                      color: AppColors.ink,
                                     ),
                                   )
                                 : Text(AppTranslations.t('sendOtp', lang), style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.bold, fontSize: 16)),

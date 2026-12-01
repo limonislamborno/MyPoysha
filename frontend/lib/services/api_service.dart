@@ -155,6 +155,11 @@ class ApiService {
     return response.data;
   }
 
+  Future<Map<String, dynamic>> updateLoan(String loanId, Map<String, dynamic> data) async {
+    final response = await _dio.put('/loans/$loanId', data: data);
+    return response.data;
+  }
+
   Future<void> recordLoanPayment(String loanId, Map<String, dynamic> data) async {
     await _dio.post('/loans/$loanId/payments', data: data);
   }
@@ -168,6 +173,19 @@ class ApiService {
   Future<Map<String, dynamic>> createPlan(Map<String, dynamic> data) async {
     final response = await _dio.post('/plans', data: data);
     return response.data;
+  }
+
+  Future<Map<String, dynamic>> updatePlan(String id, Map<String, dynamic> data) async {
+    try {
+      final response = await _dio.put('/plans/$id', data: data);
+      return response.data;
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404 || e.response?.statusCode == 405) {
+        await deletePlan(id);
+        return await createPlan(data);
+      }
+      rethrow;
+    }
   }
 
   Future<void> deletePlan(String id) async {

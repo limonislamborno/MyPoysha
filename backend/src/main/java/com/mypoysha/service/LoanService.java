@@ -9,8 +9,10 @@ import com.mypoysha.repo.CategoryRepository;
 import com.mypoysha.repo.LoanPaymentRepository;
 import com.mypoysha.repo.LoanRepository;
 import com.mypoysha.repo.TransactionRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -81,6 +83,65 @@ public class LoanService {
         transactionRepository.save(txn);
         monthlyCarryoverService.syncMonthlyCarryover(userId);
 
+        return mapToDto(savedLoan);
+    }
+
+    @Transactional
+    public LoanDto updateLoan(UUID loanId, UUID userId, LoanDto dto) {
+        Loan loan = loanRepository.findById(loanId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Loan not found"));
+        if (!loan.getUserId().equals(userId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Unauthorized");
+        }
+
+        boolean hasPayments = (loan.getPaidAmount() != null && loan.getPaidAmount().compareTo(BigDecimal.ZERO) > 0)
+                || !loanPaymentRepository.findByLoanId(loanId).isEmpty();
+        if (hasPayments) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Loan cannot be edited after a payment has been recorded");
+        }
+
+        if (dto.getType() != null && !dto.getType().trim().isEmpty()) {
+            loan.setType(dto.getType().trim());
+        }
+        if (dto.getPersonName() != null) {
+            loan.setPersonName(dto.getPersonName().trim());
+        }
+        if (dto.getAmount() != null) {
+            loan.setAmount(dto.getAmount());
+        }
+        loan.setNote(dto.getNote());
+        if (dto.getLoanDate() != null) {
+            loan.setLoanDate(dto.getLoanDate());
+        }
+        if (dto.getDueDate() != null) {
+            loan.setDueDate(dto.getDueDate());
+        }
+
+        Loan savedLoan = loanRepository.save(loan);
+
+        String loanNote = savedLoan.getPersonName();
+        if (savedLoan.getNote() != null && !savedLoan.getNote().trim().isEmpty() && !"null".equalsIgnoreCase(savedLoan.getNote().trim())) {
+            loanNote += " (" + savedLoan.getNote().trim() + ")";
+        }
+
+        List<Transaction> linkedTxns = transactionRepository.findByLinkedLoanId(loanId);
+        for (Transaction txn : linkedTxns) {
+            txn.setAmount(savedLoan.getAmount());
+            txn.setTxnDate(savedLoan.getLoanDate());
+            txn.setNote(loanNote);
+            if ("lent".equals(savedLoan.getType())) {
+                txn.setType("expense");
+                txn.setCategory(categoryRepository.findById("loan_given").orElseThrow());
+            } else if ("borrowed".equals(savedLoan.getType())) {
+                txn.setType("income");
+                txn.setCategory(categoryRepository.findById("loan_taken").orElseThrow());
+            }
+        }
+        if (!linkedTxns.isEmpty()) {
+            transactionRepository.saveAll(linkedTxns);
+        }
+
+        monthlyCarryoverService.syncMonthlyCarryover(userId);
         return mapToDto(savedLoan);
     }
 

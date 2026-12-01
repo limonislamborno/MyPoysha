@@ -34,6 +34,12 @@ public class LoanController {
         return ResponseEntity.ok(loanService.createLoan(userId, dto));
     }
 
+    @PutMapping("/{id}")
+    public ResponseEntity<LoanDto> updateLoan(@PathVariable UUID id, @RequestBody LoanDto dto, Authentication authentication) {
+        UUID userId = (UUID) authentication.getPrincipal();
+        return ResponseEntity.ok(loanService.updateLoan(id, userId, dto));
+    }
+
     @PostMapping("/{id}/payments")
     public ResponseEntity<Void> recordPayment(@PathVariable UUID id, @RequestBody Map<String, Object> payload, Authentication authentication) {
         UUID userId = (UUID) authentication.getPrincipal();

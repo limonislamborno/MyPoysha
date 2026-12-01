@@ -21,6 +21,15 @@ class PlannerScreen extends ConsumerWidget {
     );
   }
 
+  void _openEditPlan(BuildContext context, Map<String, dynamic> plan) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => AddPlanSheet(initialPlan: plan),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final plansAsync = ref.watch(plansProvider);
@@ -95,63 +104,78 @@ class PlannerScreen extends ConsumerWidget {
                       final planId = plan['id']?.toString() ?? '';
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 10),
-                        child: GlassContainer(
-                          padding: const EdgeInsets.all(14),
-                          borderRadius: 14,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    UiUtils.formatDate(plan['planDate'] ?? '', lang, format: 'MMM d, yyyy'),
-                                    style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.bold, fontSize: 11.5),
-                                  ),
-                                  GestureDetector(
-                                    onTap: () async {
-                                      if (planId.isEmpty) return;
-                                      final confirmed = await UiUtils.showConfirmDialog(
-                                        context: context,
-                                        title: lang == 'bn' ? 'পরিকল্পনা মুছুন' : 'Delete Plan',
-                                        message: lang == 'bn' ? 'আপনি কি নিশ্চিত যে এই পরিকল্পনাটি মুছে ফেলতে চান?' : 'Are you sure you want to delete this plan?',
-                                        subtitle: plan['text'] ?? '',
-                                        icon: LucideIcons.trash2,
-                                        iconColor: const Color(0xFFFF6F61),
-                                        confirmText: AppTranslations.t('confirm', lang),
-                                        cancelText: AppTranslations.t('cancel', lang),
-                                        confirmColor: const Color(0xFFE53935),
-                                      );
-                                      if (confirmed != true) return;
-                                      try {
-                                        await ref.read(apiServiceProvider).deletePlan(planId);
-                                        ref.invalidate(plansProvider);
-                                        if (context.mounted) {
-                                          UiUtils.showSuccessPopup(
-                                            context,
-                                            lang == 'bn' ? 'পরিকল্পনা মুছে ফেলা হয়েছে' : 'Plan deleted successfully',
-                                            icon: LucideIcons.trash2,
-                                            color: const Color(0xFFFF6F61),
-                                          );
-                                        }
-                                      } catch (e) {
-                                        if (context.mounted) {
-                                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                                            content: Text(lang == 'bn' ? 'মুছে ফেলতে ব্যর্থ হয়েছে' : 'Failed to delete plan'),
-                                          ));
-                                        }
-                                      }
-                                    },
-                                    child: const Padding(
-                                      padding: EdgeInsets.all(4.0),
-                                      child: Icon(LucideIcons.trash2, color: Colors.white60, size: 15),
+                        child: GestureDetector(
+                          onTap: () => _openEditPlan(context, plan),
+                          child: GlassContainer(
+                            padding: const EdgeInsets.all(14),
+                            borderRadius: 14,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      UiUtils.formatDate(plan['planDate'] ?? '', lang, format: 'MMM d, yyyy'),
+                                      style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.bold, fontSize: 11.5),
                                     ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 6),
-                              Text(plan['text'] ?? '', style: const TextStyle(color: Colors.white, fontSize: 13.5, height: 1.5)),
-                            ],
+                                    Row(
+                                      children: [
+                                        GestureDetector(
+                                          onTap: () => _openEditPlan(context, plan),
+                                          child: const Padding(
+                                            padding: EdgeInsets.all(4.0),
+                                            child: Icon(LucideIcons.pencil, color: Colors.white70, size: 15),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        GestureDetector(
+                                          onTap: () async {
+                                            if (planId.isEmpty) return;
+                                            final confirmed = await UiUtils.showConfirmDialog(
+                                              context: context,
+                                              title: lang == 'bn' ? 'পরিকল্পনা মুছুন' : 'Delete Plan',
+                                              message: lang == 'bn' ? 'আপনি কি নিশ্চিত যে এই পরিকল্পনাটি মুছে ফেলতে চান?' : 'Are you sure you want to delete this plan?',
+                                              subtitle: plan['text'] ?? '',
+                                              icon: LucideIcons.trash2,
+                                              iconColor: const Color(0xFFFF6F61),
+                                              confirmText: AppTranslations.t('confirm', lang),
+                                              cancelText: AppTranslations.t('cancel', lang),
+                                              confirmColor: const Color(0xFFE53935),
+                                            );
+                                            if (confirmed != true) return;
+                                            try {
+                                              await ref.read(apiServiceProvider).deletePlan(planId);
+                                              ref.invalidate(plansProvider);
+                                              if (context.mounted) {
+                                                UiUtils.showSuccessPopup(
+                                                  context,
+                                                  lang == 'bn' ? 'পরিকল্পনা মুছে ফেলা হয়েছে' : 'Plan deleted successfully',
+                                                  icon: LucideIcons.trash2,
+                                                  color: const Color(0xFFFF6F61),
+                                                );
+                                              }
+                                            } catch (e) {
+                                              if (context.mounted) {
+                                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                                                  content: Text(lang == 'bn' ? 'মুছে ফেলতে ব্যর্থ হয়েছে' : 'Failed to delete plan'),
+                                                ));
+                                              }
+                                            }
+                                          },
+                                          child: const Padding(
+                                            padding: EdgeInsets.all(4.0),
+                                            child: Icon(LucideIcons.trash2, color: Colors.white60, size: 15),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                Text(plan['text'] ?? '', style: const TextStyle(color: Colors.white, fontSize: 13.5, height: 1.5)),
+                              ],
+                            ),
                           ),
                         ),
                       );

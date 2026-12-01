@@ -9,27 +9,49 @@ import '../../services/api_service.dart';
 import '../../providers/dashboard_provider.dart';
 
 class AddPlanSheet extends ConsumerStatefulWidget {
-  const AddPlanSheet({super.key});
+  final Map<String, dynamic>? initialPlan;
+  const AddPlanSheet({super.key, this.initialPlan});
 
   @override
   ConsumerState<AddPlanSheet> createState() => _AddPlanSheetState();
 }
 
 class _AddPlanSheetState extends ConsumerState<AddPlanSheet> {
-  final _textController = TextEditingController();
+  late final TextEditingController _textController;
   bool _isLoading = false;
-  DateTime _selectedDate = DateTime.now();
+  late DateTime _selectedDate;
+
+  @override
+  void initState() {
+    super.initState();
+    _textController = TextEditingController(text: widget.initialPlan?['text'] ?? '');
+    if (widget.initialPlan?['planDate'] != null) {
+      _selectedDate = DateTime.tryParse(widget.initialPlan!['planDate'].toString()) ?? DateTime.now();
+    } else {
+      _selectedDate = DateTime.now();
+    }
+  }
+
+  @override
+  void dispose() {
+    _textController.dispose();
+    super.dispose();
+  }
 
   Future<void> _submit() async {
-    if (_textController.text.isEmpty) return;
+    if (_textController.text.trim().isEmpty) return;
 
     setState(() => _isLoading = true);
     try {
       final data = {
-        'text': _textController.text,
+        'text': _textController.text.trim(),
         'planDate': _selectedDate.toIso8601String().split('T')[0],
       };
-      await ref.read(apiServiceProvider).createPlan(data);
+      if (widget.initialPlan != null && widget.initialPlan!['id'] != null) {
+        await ref.read(apiServiceProvider).updatePlan(widget.initialPlan!['id'].toString(), data);
+      } else {
+        await ref.read(apiServiceProvider).createPlan(data);
+      }
       ref.invalidate(plansProvider);
       if (mounted) {
         Navigator.pop(context);
@@ -61,6 +83,7 @@ class _AddPlanSheetState extends ConsumerState<AddPlanSheet> {
   @override
   Widget build(BuildContext context) {
     final lang = ref.watch(languageProvider);
+    final isEdit = widget.initialPlan != null;
 
     return ClipRRect(
       borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
@@ -85,7 +108,7 @@ class _AddPlanSheetState extends ConsumerState<AddPlanSheet> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(AppTranslations.t('plannerTitle', lang), style: const TextStyle(color: AppColors.deepText, fontSize: 19, fontFamily: 'Tiro Bangla', fontWeight: FontWeight.bold)),
+                    Text(isEdit ? (lang == 'bn' ? 'পরিকল্পনা সম্পাদনা' : 'Edit Plan') : AppTranslations.t('plannerTitle', lang), style: const TextStyle(color: AppColors.deepText, fontSize: 19, fontFamily: 'Tiro Bangla', fontWeight: FontWeight.bold)),
                     GestureDetector(
                       onTap: () => Navigator.pop(context),
                       child: const Icon(LucideIcons.x, color: AppColors.muted, size: 20),
@@ -160,7 +183,7 @@ class _AddPlanSheetState extends ConsumerState<AddPlanSheet> {
                     alignment: Alignment.center,
                     child: _isLoading
                         ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Color(0xFF3B1E00), strokeWidth: 2))
-                        : Text(AppTranslations.t('savePlan', lang), style: const TextStyle(color: Color(0xFF3B1E00), fontSize: 14, fontWeight: FontWeight.bold)),
+                        : Text(isEdit ? (lang == 'bn' ? 'আপডেট করুন' : 'Update Plan') : AppTranslations.t('savePlan', lang), style: const TextStyle(color: Color(0xFF3B1E00), fontSize: 14, fontWeight: FontWeight.bold)),
                   ),
                 ),
               ],

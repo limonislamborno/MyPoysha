@@ -7,6 +7,7 @@ import '../../core/translations.dart';
 import '../../core/ui_utils.dart';
 import '../../widgets/glass_container.dart';
 
+import '../../widgets/add_loan_sheet.dart';
 import '../../widgets/repay_loan_sheet.dart';
 
 class LoansScreen extends ConsumerStatefulWidget {
@@ -161,6 +162,7 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
                       final person = loan['personName']?.toString() ?? '';
                       final dueDate = loan['dueDate']?.toString() ?? '';
                       final isFullyPaid = due <= 0;
+                      final canEdit = paid <= 0;
                       final progressClamped = pct.clamp(0.0, 1.0);
 
                       return Padding(
@@ -183,63 +185,103 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
                                 Row(
                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Row(
-                                      children: [
-                                        Container(
-                                          width: 32,
-                                          height: 32,
-                                          decoration: BoxDecoration(
-                                            color: _loanTab == 'lent'
-                                                ? AppColors.lent.withOpacity(0.2)
-                                                : AppColors.borrow.withOpacity(0.2),
-                                            shape: BoxShape.circle,
-                                          ),
-                                          child: Icon(
-                                            _loanTab == 'lent' ? LucideIcons.arrowUpRight : LucideIcons.arrowDownLeft,
-                                            color: _loanTab == 'lent' ? const Color(0xFFB57D06) : const Color(0xFF2A59A8),
-                                            size: 16,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 10),
-                                        Text(
-                                          person,
-                                          style: const TextStyle(
-                                            color: AppColors.deepText,
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 15.5,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                      decoration: BoxDecoration(
-                                        color: isFullyPaid ? const Color(0xFFE6F7F0) : const Color(0xFFFFECEB),
-                                        borderRadius: BorderRadius.circular(20),
-                                        border: Border.all(
-                                          color: isFullyPaid ? const Color(0xFF10B981) : const Color(0xFFEF4444),
-                                          width: 1.2,
-                                        ),
-                                      ),
+                                    Expanded(
                                       child: Row(
-                                        mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          Icon(
-                                            isFullyPaid ? LucideIcons.checkCheck : LucideIcons.clock,
-                                            size: 13,
-                                            color: isFullyPaid ? const Color(0xFF047857) : const Color(0xFFB91C1C),
+                                          Container(
+                                            width: 32,
+                                            height: 32,
+                                            decoration: BoxDecoration(
+                                              color: _loanTab == 'lent'
+                                                  ? AppColors.lent.withOpacity(0.2)
+                                                  : AppColors.borrow.withOpacity(0.2),
+                                              shape: BoxShape.circle,
+                                            ),
+                                            child: Icon(
+                                              _loanTab == 'lent' ? LucideIcons.arrowUpRight : LucideIcons.arrowDownLeft,
+                                              color: _loanTab == 'lent' ? const Color(0xFFB57D06) : const Color(0xFF047857),
+                                              size: 16,
+                                            ),
                                           ),
-                                          const SizedBox(width: 4),
-                                          Text(
-                                            isFullyPaid ? AppTranslations.t('paidBadge', lang) : AppTranslations.t('dueBadge', lang),
-                                            style: TextStyle(
-                                              fontSize: 11.5,
-                                              fontWeight: FontWeight.w700,
-                                              color: isFullyPaid ? const Color(0xFF047857) : const Color(0xFFB91C1C),
+                                          const SizedBox(width: 10),
+                                          Expanded(
+                                            child: Text(
+                                              person,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                color: AppColors.deepText,
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 15.5,
+                                              ),
                                             ),
                                           ),
                                         ],
                                       ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        if (canEdit) ...[
+                                          GestureDetector(
+                                            onTap: () {
+                                              showModalBottomSheet(
+                                                context: context,
+                                                isScrollControlled: true,
+                                                backgroundColor: Colors.transparent,
+                                                builder: (context) => AddLoanSheet(initialLoan: loan),
+                                              );
+                                            },
+                                            child: Container(
+                                              padding: const EdgeInsets.all(6),
+                                              decoration: BoxDecoration(
+                                                color: AppColors.deepText.withValues(alpha: 0.1),
+                                                shape: BoxShape.circle,
+                                                border: Border.all(
+                                                  color: AppColors.deepText.withValues(alpha: 0.2),
+                                                ),
+                                              ),
+                                              child: const Icon(
+                                                LucideIcons.pencil,
+                                                size: 13,
+                                                color: AppColors.deepText,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                        ],
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                          decoration: BoxDecoration(
+                                            color: isFullyPaid ? const Color(0xFFE6F7F0) : const Color(0xFFFFECEB),
+                                            borderRadius: BorderRadius.circular(20),
+                                            border: Border.all(
+                                              color: isFullyPaid ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+                                              width: 1.2,
+                                            ),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(
+                                                isFullyPaid ? LucideIcons.checkCheck : LucideIcons.clock,
+                                                size: 13,
+                                                color: isFullyPaid ? const Color(0xFF047857) : const Color(0xFFB91C1C),
+                                              ),
+                                              const SizedBox(width: 4),
+                                              Text(
+                                                isFullyPaid ? AppTranslations.t('paidBadge', lang) : AppTranslations.t('dueBadge', lang),
+                                                style: TextStyle(
+                                                  fontSize: 11.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: isFullyPaid ? const Color(0xFF047857) : const Color(0xFFB91C1C),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ],
                                 ),
@@ -310,7 +352,7 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
                                             decoration: BoxDecoration(
                                               color: isFullyPaid
                                                   ? const Color(0xFF10B981)
-                                                  : (_loanTab == 'lent' ? const Color(0xFFD97706) : const Color(0xFF2563EB)),
+                                                  : (_loanTab == 'lent' ? const Color(0xFFD97706) : const Color(0xFF059669)),
                                               borderRadius: BorderRadius.circular(10),
                                             ),
                                           ),
@@ -386,14 +428,15 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
 
   Widget _buildTabBtn(String value, String label) {
     final isActive = _loanTab == value;
+    final activeColor = value == 'borrowed' ? const Color(0xFF0F766E) : AppColors.deepText;
     return GestureDetector(
       onTap: () => setState(() => _loanTab = value),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 8),
         decoration: BoxDecoration(
-          color: isActive ? AppColors.deepText : Colors.white.withOpacity(0.65),
+          color: isActive ? activeColor : Colors.white.withOpacity(0.65),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: isActive ? AppColors.deepText : Colors.white70),
+          border: Border.all(color: isActive ? activeColor : Colors.white70),
         ),
         alignment: Alignment.center,
         child: Text(

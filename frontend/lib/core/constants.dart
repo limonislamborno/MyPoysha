@@ -9,7 +9,7 @@ class AppColors {
   static const Color income = Color(0xFF2FBF9F);
   static const Color expense = Color(0xFFFF6F61);
   static const Color lent = Color(0xFFE8B84B);
-  static const Color borrow = Color(0xFF6FA0E8);
+  static const Color borrow = Color(0xFF10B981);
   static const Color muted = Color(0xFF6B5C78);
   static const Color mutedLight = Color(0xFFDCCBE8);
   static const Color glass = Color(0x8CFFFFFF); // 55% opacity

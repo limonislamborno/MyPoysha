@@ -18,6 +18,8 @@ class _SetPasswordScreenState extends ConsumerState<SetPasswordScreen> {
   final _passController = TextEditingController();
   final _confirmPassController = TextEditingController();
   bool _isLoading = false;
+  bool _obscurePass = true;
+  bool _obscureConfirm = true;
   String _error = '';
 
   Future<void> _setPassword() async {
@@ -133,7 +135,7 @@ class _SetPasswordScreenState extends ConsumerState<SetPasswordScreen> {
                         const SizedBox(height: 8),
                         TextField(
                           controller: _passController,
-                          obscureText: true,
+                          obscureText: _obscurePass,
                           style: const TextStyle(color: AppColors.ink),
                           decoration: InputDecoration(
                             filled: true,
@@ -141,6 +143,14 @@ class _SetPasswordScreenState extends ConsumerState<SetPasswordScreen> {
                             hintText: '••••••••',
                             hintStyle: const TextStyle(color: Colors.black38),
                             prefixIcon: const Icon(LucideIcons.lock, color: Colors.black26),
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _obscurePass ? LucideIcons.eyeOff : LucideIcons.eye,
+                                color: Colors.black45,
+                                size: 20,
+                              ),
+                              onPressed: () => setState(() => _obscurePass = !_obscurePass),
+                            ),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                           ),
                         ),
@@ -149,7 +159,7 @@ class _SetPasswordScreenState extends ConsumerState<SetPasswordScreen> {
                         const SizedBox(height: 8),
                         TextField(
                           controller: _confirmPassController,
-                          obscureText: true,
+                          obscureText: _obscureConfirm,
                           style: const TextStyle(color: AppColors.ink),
                           decoration: InputDecoration(
                             filled: true,
@@ -157,6 +167,14 @@ class _SetPasswordScreenState extends ConsumerState<SetPasswordScreen> {
                             hintText: '••••••••',
                             hintStyle: const TextStyle(color: Colors.black38),
                             prefixIcon: const Icon(LucideIcons.lock, color: Colors.black26),
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _obscureConfirm ? LucideIcons.eyeOff : LucideIcons.eye,
+                                color: Colors.black45,
+                                size: 20,
+                              ),
+                              onPressed: () => setState(() => _obscureConfirm = !_obscureConfirm),
+                            ),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                           ),
                         ),
@@ -170,8 +188,7 @@ class _SetPasswordScreenState extends ConsumerState<SetPasswordScreen> {
                           height: 54,
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: _isLoading ? const Color(0xFF2E1538) : AppColors.gold,
-                              side: _isLoading ? const BorderSide(color: Colors.white24, width: 1.2) : BorderSide.none,
+                              backgroundColor: AppColors.gold,
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                               elevation: 0,
                             ),
@@ -182,7 +199,7 @@ class _SetPasswordScreenState extends ConsumerState<SetPasswordScreen> {
                                     height: 24,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2.5,
-                                      color: AppColors.gold,
+                                      color: AppColors.ink,
                                     ),
                                   )
                                 : Text(AppTranslations.t('resetBtn', lang), style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.bold, fontSize: 16)),

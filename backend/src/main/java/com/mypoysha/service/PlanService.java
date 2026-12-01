@@ -41,6 +41,21 @@ public class PlanService {
         return mapToDto(saved);
     }
 
+    public PlanDto updatePlan(UUID id, UUID userId, PlanDto dto) {
+        Plan plan = planRepository.findById(id).orElseThrow(() -> new RuntimeException("Plan not found"));
+        if (!plan.getUserId().equals(userId)) {
+            throw new RuntimeException("Unauthorized");
+        }
+        if (dto.getPlanDate() != null) {
+            plan.setPlanDate(dto.getPlanDate());
+        }
+        if (dto.getText() != null) {
+            plan.setText(dto.getText());
+        }
+        Plan saved = planRepository.save(plan);
+        return mapToDto(saved);
+    }
+
     public void deletePlan(UUID id, UUID userId) {
         Plan plan = planRepository.findById(id).orElseThrow(() -> new RuntimeException("Plan not found"));
         if (!plan.getUserId().equals(userId)) {

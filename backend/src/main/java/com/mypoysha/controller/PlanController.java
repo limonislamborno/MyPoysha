@@ -31,6 +31,12 @@ public class PlanController {
         return ResponseEntity.ok(planService.createPlan(userId, dto));
     }
 
+    @PutMapping("/{id}")
+    public ResponseEntity<PlanDto> updatePlan(@PathVariable UUID id, @RequestBody PlanDto dto, Authentication authentication) {
+        UUID userId = (UUID) authentication.getPrincipal();
+        return ResponseEntity.ok(planService.updatePlan(id, userId, dto));
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deletePlan(@PathVariable UUID id, Authentication authentication) {
         UUID userId = (UUID) authentication.getPrincipal();

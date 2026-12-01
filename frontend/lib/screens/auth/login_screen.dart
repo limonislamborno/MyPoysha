@@ -22,6 +22,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _isLoading = false;
+  bool _obscurePassword = true;
   String _error = '';
 
   @override
@@ -200,7 +201,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         const SizedBox(height: 8),
                         TextField(
                           controller: _passwordController,
-                          obscureText: true,
+                          obscureText: _obscurePassword,
                           style: const TextStyle(color: AppColors.ink),
                           decoration: InputDecoration(
                             filled: true,
@@ -208,6 +209,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             hintText: '••••••••',
                             hintStyle: const TextStyle(color: Colors.black38),
                             prefixIcon: const Icon(LucideIcons.lock, color: Colors.black26),
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _obscurePassword ? LucideIcons.eyeOff : LucideIcons.eye,
+                                color: Colors.black45,
+                                size: 20,
+                              ),
+                              onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                            ),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                           ),
                         ),
@@ -235,8 +244,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           height: 54,
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: _isLoading ? const Color(0xFF2E1538) : AppColors.gold,
-                              side: _isLoading ? const BorderSide(color: Colors.white24, width: 1.2) : BorderSide.none,
+                              backgroundColor: AppColors.gold,
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                               elevation: 0,
                             ),
@@ -247,7 +255,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     height: 24,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2.5,
-                                      color: AppColors.gold,
+                                      color: AppColors.ink,
                                     ),
                                   )
                                 : Text(AppTranslations.t('loginBtn', lang), style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.bold, fontSize: 16)),
