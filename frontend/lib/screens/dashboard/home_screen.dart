@@ -553,27 +553,34 @@ class _DashboardTab extends ConsumerWidget {
                     return Column(
                       children: recentList.map((txn) {
                         final isIncome = txn['type'] == 'income';
-                        final rawCat = txn['categoryId'] ?? 'other';
+                        final rawCat = txn['categoryId']?.toString() ?? 'other';
                         final rawNote = txn['note']?.toString();
-                        final note = rawNote?.replaceAll(RegExp(r'\s*\(\s*(null)?\s*\)'), '').trim();
+                        final cleanedNote = rawNote?.replaceAll(RegExp(r'\s*\(\s*(null)?\s*\)'), '').trim();
+                        final note = (lang == 'bn' && cleanedNote != null && cleanedNote.startsWith('Repayment:'))
+                            ? cleanedNote.replaceFirst('Repayment:', 'পরিশোধ:')
+                            : cleanedNote;
                         final dateStr = txn['txnDate'] ?? '';
 
-                        String label = rawCat.toString();
-                        if (rawCat == 'prev_month_income') {
-                          label = lang == 'bn' ? 'গত মাসের ব্যালেন্স' : 'Previous Month Balance';
-                        } else if (rawCat == 'prev_month_expense') {
-                          label = lang == 'bn' ? 'গত মাসের ঘাটতি' : 'Previous Month Deficit';
-                        } else if (rawCat == 'salary') {
-                          label = lang == 'bn' ? 'বেতন' : 'Salary';
-                        } else if (rawCat == 'food') {
-                          label = lang == 'bn' ? 'খাবার' : 'Food';
-                        } else if (rawCat == 'rent') {
-                          label = lang == 'bn' ? 'বাসাভাড়া' : 'Rent';
-                        } else if (rawCat == 'loan_given') {
-                          label = lang == 'bn' ? 'ধার দেওয়া' : 'Loan given';
-                        } else if (rawCat == 'loan_taken') {
-                          label = lang == 'bn' ? 'ধার নেওয়া' : 'Loan taken';
-                        }
+                        const Map<String, Map<String, String>> catLabels = {
+                          'food': {'bn': 'খাবার', 'en': 'Food'},
+                          'rent': {'bn': 'বাসাভাড়া', 'en': 'Rent'},
+                          'transport': {'bn': 'যাতায়াত', 'en': 'Transport'},
+                          'bills': {'bn': 'বিল', 'en': 'Bills'},
+                          'shopping': {'bn': 'কেনাকাটা', 'en': 'Shopping'},
+                          'health': {'bn': 'স্বাস্থ্য', 'en': 'Health'},
+                          'education': {'bn': 'শিক্ষা', 'en': 'Education'},
+                          'other': {'bn': 'অন্যান্য', 'en': 'Other'},
+                          'loan_given': {'bn': 'ধার দেওয়া', 'en': 'Loan given'},
+                          'loan_repay_expense': {'bn': 'ধার শোধ করলাম', 'en': 'Loan repaid by me'},
+                          'salary': {'bn': 'বেতন', 'en': 'Salary'},
+                          'business': {'bn': 'ব্যবসা', 'en': 'Business'},
+                          'other_income': {'bn': 'অন্যান্য আয়', 'en': 'Other income'},
+                          'loan_taken': {'bn': 'ধার নেওয়া', 'en': 'Loan taken'},
+                          'loan_repay_income': {'bn': 'ধার ফেরত পেলাম', 'en': 'Loan repaid to me'},
+                          'prev_month_income': {'bn': 'গত মাসের ব্যালেন্স', 'en': 'Previous Month Balance'},
+                          'prev_month_expense': {'bn': 'গত মাসের ঘাটতি', 'en': 'Previous Month Deficit'},
+                        };
+                        final String label = catLabels[rawCat]?[lang] ?? rawCat;
 
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 8),

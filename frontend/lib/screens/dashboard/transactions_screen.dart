@@ -283,7 +283,10 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                   final icon = catMeta['icon'] as IconData;
                   final label = catMeta[lang] as String? ?? rawCat;
                   final rawNote = txn['note']?.toString();
-                  final note = rawNote?.replaceAll(RegExp(r'\s*\(\s*(null)?\s*\)'), '').trim();
+                  final cleanedNote = rawNote?.replaceAll(RegExp(r'\s*\(\s*(null)?\s*\)'), '').trim();
+                  final note = (lang == 'bn' && cleanedNote != null && cleanedNote.startsWith('Repayment:'))
+                      ? cleanedNote.replaceFirst('Repayment:', 'পরিশোধ:')
+                      : cleanedNote;
                   final dateStr = txn['txnDate'] ?? '';
 
                   return Padding(

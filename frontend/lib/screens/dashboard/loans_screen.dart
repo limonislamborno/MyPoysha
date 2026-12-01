@@ -428,15 +428,14 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
 
   Widget _buildTabBtn(String value, String label) {
     final isActive = _loanTab == value;
-    final activeColor = value == 'borrowed' ? const Color(0xFF0F766E) : AppColors.deepText;
     return GestureDetector(
       onTap: () => setState(() => _loanTab = value),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 8),
         decoration: BoxDecoration(
-          color: isActive ? activeColor : Colors.white.withOpacity(0.65),
+          color: isActive ? AppColors.deepText : Colors.white.withOpacity(0.65),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: isActive ? activeColor : Colors.white70),
+          border: Border.all(color: isActive ? AppColors.deepText : Colors.white70),
         ),
         alignment: Alignment.center,
         child: Text(
