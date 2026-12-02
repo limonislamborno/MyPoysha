@@ -38,3 +38,6 @@ final adminUsersProvider = FutureProvider<List<dynamic>>((ref) async {
   final api = ref.read(apiServiceProvider);
   return await api.getAdminUsers();
 });
+
+final transactionFilterProvider = StateProvider<String>((ref) => 'all');
+final loanTabProvider = StateProvider<String>((ref) => 'lent');

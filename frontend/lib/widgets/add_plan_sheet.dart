@@ -47,7 +47,8 @@ class _AddPlanSheetState extends ConsumerState<AddPlanSheet> {
         'text': _textController.text.trim(),
         'planDate': _selectedDate.toIso8601String().split('T')[0],
       };
-      if (widget.initialPlan != null && widget.initialPlan!['id'] != null) {
+      final isEdit = widget.initialPlan != null && widget.initialPlan!['id'] != null;
+      if (isEdit) {
         await ref.read(apiServiceProvider).updatePlan(widget.initialPlan!['id'].toString(), data);
       } else {
         await ref.read(apiServiceProvider).createPlan(data);
@@ -55,7 +56,10 @@ class _AddPlanSheetState extends ConsumerState<AddPlanSheet> {
       ref.invalidate(plansProvider);
       if (mounted) {
         Navigator.pop(context);
-        UiUtils.showSuccessPopup(context, AppTranslations.t('saveSuccess', ref.read(languageProvider)));
+        UiUtils.showSuccessPopup(
+          context,
+          AppTranslations.t(isEdit ? 'updateSuccess' : 'saveSuccess', ref.read(languageProvider)),
+        );
       }
     } catch (e) {
       if (mounted) {

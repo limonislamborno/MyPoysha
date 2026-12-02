@@ -129,6 +129,7 @@ class AppTranslations {
     'statusPaid': {'bn': 'পরিশোধিত', 'en': 'Paid'},
     'filtersActive': {'bn': 'টি ফিল্টার সক্রিয়', 'en': 'filters active'},
     'saveSuccess': {'bn': 'সফলভাবে সংরক্ষিত হয়েছে!', 'en': 'Successfully saved!'},
+    'updateSuccess': {'bn': 'সফলভাবে আপডেট হয়েছে!', 'en': 'Successfully updated!'},
     'saveFailed': {'bn': 'সংরক্ষণ করতে ব্যর্থ হয়েছে', 'en': 'Failed to save'},
     'totalAmountLabel': {'bn': 'মোট পরিমাণ', 'en': 'Total Amount'},
     'paidAmountLabel': {'bn': 'ইতোমধ্যে দেওয়া/পাওয়া', 'en': 'Already Paid'},
@@ -164,6 +165,7 @@ class AppTranslations {
     'cannotModifyAdmin': {'bn': 'অ্যাডমিনের স্ট্যাটাস পরিবর্তন করা যাবে না', 'en': 'Cannot modify Admin status'},
     'alreadyRegistered': {'bn': 'এই ইমেইলটি দিয়ে ইতোমধ্যে অ্যাকাউন্ট তৈরি করা হয়েছে। অনুগ্রহ করে লগইন করুন।', 'en': 'This email is already registered. Please login.'},
     'userNotRegistered': {'bn': 'এই ইমেইল দিয়ে কোনো অ্যাকাউন্ট নিবন্ধিত নেই। অনুগ্রহ করে অ্যাকাউন্ট তৈরি করুন।', 'en': 'No account found with this email. Please sign up first.'},
+    'sessionExpired': {'bn': '২০ মিনিট কোনো কার্যক্রম না থাকায় স্বয়ংক্রিয়ভাবে লগআউট হয়েছে।', 'en': 'Logged out automatically after 20 minutes of inactivity.'},
   };
 
   static String t(String key, String lang) {

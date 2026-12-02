@@ -17,7 +17,7 @@ class TransactionsScreen extends ConsumerStatefulWidget {
 
 class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   String _searchQuery = '';
-  String _filter = 'all'; // all, income, expense
+  String get _filter => ref.read(transactionFilterProvider);
   Map<String, dynamic>? _advFilters;
   late DateTime _selectedDate;
 
@@ -74,6 +74,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   Widget build(BuildContext context) {
     final txnsAsync = ref.watch(transactionsProvider);
     final lang = ref.watch(languageProvider);
+    ref.watch(transactionFilterProvider);
     final hasCustomDate = _advFilters != null && (_advFilters!['fromDate'] != null || _advFilters!['toDate'] != null);
 
     return Column(
@@ -354,14 +355,14 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     final isActive = _filter == value;
     return GestureDetector(
       onTap: () {
-        setState(() {
-          _filter = value;
-          if (_advFilters != null && _advFilters!['categories'] != null && value != 'all') {
+        ref.read(transactionFilterProvider.notifier).state = value;
+        if (_advFilters != null && _advFilters!['categories'] != null && value != 'all') {
+          setState(() {
             final cats = List<String>.from(_advFilters!['categories']);
             cats.removeWhere((c) => _catData[c]?['type'] != value);
             _advFilters!['categories'] = cats;
-          }
-        });
+          });
+        }
       },
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),

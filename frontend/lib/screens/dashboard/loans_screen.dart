@@ -18,13 +18,14 @@ class LoansScreen extends ConsumerStatefulWidget {
 }
 
 class _LoansScreenState extends ConsumerState<LoansScreen> {
-  String _loanTab = 'lent'; // lent, borrowed
   String _searchQuery = '';
+  String get _loanTab => ref.read(loanTabProvider);
 
   @override
   Widget build(BuildContext context) {
     final loansAsync = ref.watch(loansProvider);
     final lang = ref.watch(languageProvider);
+    ref.watch(loanTabProvider);
 
     return Column(
       children: [
@@ -162,7 +163,6 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
                       final person = loan['personName']?.toString() ?? '';
                       final dueDate = loan['dueDate']?.toString() ?? '';
                       final isFullyPaid = due <= 0;
-                      final canEdit = paid <= 0;
                       final progressClamped = pct.clamp(0.0, 1.0);
 
                       return Padding(
@@ -223,34 +223,32 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
                                     Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        if (canEdit) ...[
-                                          GestureDetector(
-                                            onTap: () {
-                                              showModalBottomSheet(
-                                                context: context,
-                                                isScrollControlled: true,
-                                                backgroundColor: Colors.transparent,
-                                                builder: (context) => AddLoanSheet(initialLoan: loan),
-                                              );
-                                            },
-                                            child: Container(
-                                              padding: const EdgeInsets.all(6),
-                                              decoration: BoxDecoration(
-                                                color: AppColors.deepText.withValues(alpha: 0.1),
-                                                shape: BoxShape.circle,
-                                                border: Border.all(
-                                                  color: AppColors.deepText.withValues(alpha: 0.2),
-                                                ),
-                                              ),
-                                              child: const Icon(
-                                                LucideIcons.pencil,
-                                                size: 13,
-                                                color: AppColors.deepText,
+                                        GestureDetector(
+                                          onTap: () {
+                                            showModalBottomSheet(
+                                              context: context,
+                                              isScrollControlled: true,
+                                              backgroundColor: Colors.transparent,
+                                              builder: (context) => AddLoanSheet(initialLoan: loan),
+                                            );
+                                          },
+                                          child: Container(
+                                            padding: const EdgeInsets.all(6),
+                                            decoration: BoxDecoration(
+                                              color: AppColors.deepText.withValues(alpha: 0.1),
+                                              shape: BoxShape.circle,
+                                              border: Border.all(
+                                                color: AppColors.deepText.withValues(alpha: 0.2),
                                               ),
                                             ),
+                                            child: const Icon(
+                                              LucideIcons.pencil,
+                                              size: 13,
+                                              color: AppColors.deepText,
+                                            ),
                                           ),
-                                          const SizedBox(width: 8),
-                                        ],
+                                        ),
+                                        const SizedBox(width: 8),
                                         Container(
                                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                           decoration: BoxDecoration(
@@ -429,7 +427,7 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
   Widget _buildTabBtn(String value, String label) {
     final isActive = _loanTab == value;
     return GestureDetector(
-      onTap: () => setState(() => _loanTab = value),
+      onTap: () => ref.read(loanTabProvider.notifier).state = value,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 8),
         decoration: BoxDecoration(

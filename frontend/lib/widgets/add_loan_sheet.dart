@@ -11,8 +11,9 @@ import '../../providers/dashboard_provider.dart';
 
 class AddLoanSheet extends ConsumerStatefulWidget {
   final Map<String, dynamic>? initialLoan;
+  final String initialType;
 
-  const AddLoanSheet({super.key, this.initialLoan});
+  const AddLoanSheet({super.key, this.initialLoan, this.initialType = 'lent'});
 
   @override
   ConsumerState<AddLoanSheet> createState() => _AddLoanSheetState();
@@ -26,6 +27,9 @@ class _AddLoanSheetState extends ConsumerState<AddLoanSheet> {
   bool _isLoading = false;
   DateTime _selectedDate = DateTime.now();
   DateTime _dueDate = DateTime.now().add(const Duration(days: 30));
+
+  double get _paidAmount => double.tryParse(widget.initialLoan?['paidAmount']?.toString() ?? '0') ?? 0;
+  bool get _hasPayments => widget.initialLoan != null && _paidAmount > 0;
 
   @override
   void initState() {
@@ -52,6 +56,8 @@ class _AddLoanSheetState extends ConsumerState<AddLoanSheet> {
       } else {
         _dueDate = _selectedDate.add(const Duration(days: 30));
       }
+    } else {
+      _type = widget.initialType == 'borrowed' ? 'borrowed' : 'lent';
     }
   }
 
@@ -68,6 +74,20 @@ class _AddLoanSheetState extends ConsumerState<AddLoanSheet> {
     final amount = double.tryParse(_amountController.text.trim());
     if (name.isEmpty || amount == null || amount <= 0) return;
 
+    final lang = ref.read(languageProvider);
+    if (_hasPayments && amount < _paidAmount) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            lang == 'bn'
+                ? 'মোট পরিমাণ ইতোমধ্যে পরিশোধিত টাকার (${UiUtils.formatAmount(_paidAmount, lang)}) চেয়ে কম হতে পারবে না'
+                : 'Total amount cannot be less than already paid amount (${UiUtils.formatAmount(_paidAmount, lang)})',
+          ),
+        ),
+      );
+      return;
+    }
+
     setState(() => _isLoading = true);
     try {
       final data = {
@@ -78,7 +98,8 @@ class _AddLoanSheetState extends ConsumerState<AddLoanSheet> {
         'loanDate': _selectedDate.toIso8601String().split('T')[0],
         'dueDate': _dueDate.toIso8601String().split('T')[0],
       };
-      if (widget.initialLoan != null && widget.initialLoan!['id'] != null) {
+      final isEdit = widget.initialLoan != null && widget.initialLoan!['id'] != null;
+      if (isEdit) {
         await ref.read(apiServiceProvider).updateLoan(widget.initialLoan!['id'].toString(), data);
       } else {
         await ref.read(apiServiceProvider).createLoan(data);
@@ -90,15 +111,17 @@ class _AddLoanSheetState extends ConsumerState<AddLoanSheet> {
       ref.invalidate(categoryBreakdownProvider);
       if (mounted) {
         Navigator.pop(context);
-        UiUtils.showSuccessPopup(context, AppTranslations.t('saveSuccess', ref.read(languageProvider)));
+        UiUtils.showSuccessPopup(
+          context,
+          AppTranslations.t(isEdit ? 'updateSuccess' : 'saveSuccess', ref.read(languageProvider)),
+        );
       }
     } on DioException catch (e) {
       if (mounted) {
-        final lang = ref.read(languageProvider);
-        final msg = e.response?.statusCode == 409
+        final msg = e.response?.statusCode == 400
             ? (lang == 'bn'
-                ? 'পেমেন্ট হয়ে যাওয়ার পর এই ধার-দেনা আর এডিট করা যাবে না'
-                : 'Cannot edit loan after a payment has been made')
+                ? 'মোট পরিমাণ ইতোমধ্যে পরিশোধিত টাকার চেয়ে কম হতে পারবে না'
+                : 'Total amount cannot be less than already paid amount')
             : AppTranslations.t('saveFailed', lang);
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
       }
@@ -179,32 +202,38 @@ class _AddLoanSheetState extends ConsumerState<AddLoanSheet> {
                   children: [
                     Expanded(
                       child: GestureDetector(
-                        onTap: () => setState(() => _type = 'lent'),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 10),
-                          decoration: BoxDecoration(
-                            color: _type == 'lent' ? AppColors.lent : Colors.white,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: Colors.black.withOpacity(0.08)),
+                        onTap: _hasPayments ? null : () => setState(() => _type = 'lent'),
+                        child: Opacity(
+                          opacity: (_hasPayments && _type != 'lent') ? 0.45 : 1.0,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            decoration: BoxDecoration(
+                              color: _type == 'lent' ? AppColors.lent : Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: Colors.black.withOpacity(0.08)),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(AppTranslations.t('lentTab', lang), style: TextStyle(color: _type == 'lent' ? Colors.white : AppColors.muted, fontSize: 14, fontWeight: FontWeight.w500)),
                           ),
-                          alignment: Alignment.center,
-                          child: Text(AppTranslations.t('lentTab', lang), style: TextStyle(color: _type == 'lent' ? Colors.white : AppColors.muted, fontSize: 14, fontWeight: FontWeight.w500)),
                         ),
                       ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: GestureDetector(
-                        onTap: () => setState(() => _type = 'borrowed'),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 10),
-                          decoration: BoxDecoration(
-                            color: _type == 'borrowed' ? AppColors.borrow : Colors.white,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: Colors.black.withOpacity(0.08)),
+                        onTap: _hasPayments ? null : () => setState(() => _type = 'borrowed'),
+                        child: Opacity(
+                          opacity: (_hasPayments && _type != 'borrowed') ? 0.45 : 1.0,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            decoration: BoxDecoration(
+                              color: _type == 'borrowed' ? AppColors.borrow : Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: Colors.black.withOpacity(0.08)),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(AppTranslations.t('borrowedTab', lang), style: TextStyle(color: _type == 'borrowed' ? Colors.white : AppColors.muted, fontSize: 14, fontWeight: FontWeight.w500)),
                           ),
-                          alignment: Alignment.center,
-                          child: Text(AppTranslations.t('borrowedTab', lang), style: TextStyle(color: _type == 'borrowed' ? Colors.white : AppColors.muted, fontSize: 14, fontWeight: FontWeight.w500)),
                         ),
                       ),
                     ),

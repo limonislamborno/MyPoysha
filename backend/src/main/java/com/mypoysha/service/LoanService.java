@@ -17,6 +17,8 @@ import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -94,13 +96,15 @@ public class LoanService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Unauthorized");
         }
 
-        boolean hasPayments = (loan.getPaidAmount() != null && loan.getPaidAmount().compareTo(BigDecimal.ZERO) > 0)
-                || !loanPaymentRepository.findByLoanId(loanId).isEmpty();
-        if (hasPayments) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Loan cannot be edited after a payment has been recorded");
+        BigDecimal paidAmount = loan.getPaidAmount() != null ? loan.getPaidAmount() : BigDecimal.ZERO;
+        List<LoanPayment> existingPayments = loanPaymentRepository.findByLoanId(loanId);
+        boolean hasPayments = paidAmount.compareTo(BigDecimal.ZERO) > 0 || !existingPayments.isEmpty();
+
+        if (dto.getAmount() != null && dto.getAmount().compareTo(paidAmount) < 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Loan amount cannot be less than already paid amount");
         }
 
-        if (dto.getType() != null && !dto.getType().trim().isEmpty()) {
+        if (!hasPayments && dto.getType() != null && !dto.getType().trim().isEmpty()) {
             loan.setType(dto.getType().trim());
         }
         if (dto.getPersonName() != null) {
@@ -124,17 +128,31 @@ public class LoanService {
             loanNote += " (" + savedLoan.getNote().trim() + ")";
         }
 
+        Set<UUID> paymentTxnIds = existingPayments.stream()
+                .map(LoanPayment::getTransaction)
+                .filter(Objects::nonNull)
+                .map(Transaction::getId)
+                .collect(Collectors.toSet());
+
         List<Transaction> linkedTxns = transactionRepository.findByLinkedLoanId(loanId);
         for (Transaction txn : linkedTxns) {
-            txn.setAmount(savedLoan.getAmount());
-            txn.setTxnDate(savedLoan.getLoanDate());
-            txn.setNote(loanNote);
-            if ("lent".equals(savedLoan.getType())) {
-                txn.setType("expense");
-                txn.setCategory(categoryRepository.findById("loan_given").orElseThrow());
-            } else if ("borrowed".equals(savedLoan.getType())) {
-                txn.setType("income");
-                txn.setCategory(categoryRepository.findById("loan_taken").orElseThrow());
+            String catId = txn.getCategory() != null ? txn.getCategory().getId() : null;
+            boolean isRepaymentTxn = paymentTxnIds.contains(txn.getId())
+                    || "loan_repay_income".equals(catId)
+                    || "loan_repay_expense".equals(catId);
+            if (isRepaymentTxn) {
+                txn.setNote("Repayment: " + savedLoan.getPersonName());
+            } else {
+                txn.setAmount(savedLoan.getAmount());
+                txn.setTxnDate(savedLoan.getLoanDate());
+                txn.setNote(loanNote);
+                if ("lent".equals(savedLoan.getType())) {
+                    txn.setType("expense");
+                    txn.setCategory(categoryRepository.findById("loan_given").orElseThrow());
+                } else if ("borrowed".equals(savedLoan.getType())) {
+                    txn.setType("income");
+                    txn.setCategory(categoryRepository.findById("loan_taken").orElseThrow());
+                }
             }
         }
         if (!linkedTxns.isEmpty()) {

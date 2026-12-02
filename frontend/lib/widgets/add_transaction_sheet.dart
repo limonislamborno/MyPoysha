@@ -9,7 +9,9 @@ import '../../services/api_service.dart';
 import '../../providers/dashboard_provider.dart';
 
 class AddTransactionSheet extends ConsumerStatefulWidget {
-  const AddTransactionSheet({super.key});
+  final String initialType;
+
+  const AddTransactionSheet({super.key, this.initialType = 'expense'});
 
   @override
   ConsumerState<AddTransactionSheet> createState() => _AddTransactionSheetState();
@@ -25,6 +27,20 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
 
   final List<String> _expenseCategories = ['food', 'rent', 'transport', 'bills', 'shopping', 'health', 'education', 'other'];
   final List<String> _incomeCategories = ['salary', 'business', 'other_income'];
+
+  @override
+  void initState() {
+    super.initState();
+    _type = widget.initialType == 'income' ? 'income' : 'expense';
+    _categoryId = _type == 'income' ? _incomeCategories.first : _expenseCategories.first;
+  }
+
+  @override
+  void dispose() {
+    _amountController.dispose();
+    _noteController.dispose();
+    super.dispose();
+  }
   
   static const Map<String, Map<String, dynamic>> _catData = {
     'food': {'bn': 'খাবার', 'en': 'Food'},

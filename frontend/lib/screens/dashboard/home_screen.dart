@@ -310,8 +310,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     isScrollControlled: true,
                     backgroundColor: Colors.transparent,
                     builder: (context) {
-                      if (_currentTab == 'loans') return const AddLoanSheet();
+                      if (_currentTab == 'loans') {
+                        final activeLoanTab = ref.read(loanTabProvider);
+                        return AddLoanSheet(initialType: activeLoanTab);
+                      }
                       if (_currentTab == 'planner') return const AddPlanSheet();
+                      if (_currentTab == 'txns') {
+                        final activeTxnFilter = ref.read(transactionFilterProvider);
+                        final defaultType = activeTxnFilter == 'income' ? 'income' : 'expense';
+                        return AddTransactionSheet(initialType: defaultType);
+                      }
                       return const AddTransactionSheet();
                     },
                   );
