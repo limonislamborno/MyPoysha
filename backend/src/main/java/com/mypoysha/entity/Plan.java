@@ -25,6 +25,7 @@ public class Plan {
 
     private LocalDate planDate;
 
+    @Column(length = 10000)
     private String text;
 
     private ZonedDateTime createdAt;

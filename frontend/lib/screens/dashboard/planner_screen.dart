@@ -77,6 +77,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
     if (confirmed != true) return;
     try {
       await ref.read(apiServiceProvider).deletePlan(planId);
+      ref.read(apiServiceProvider).markRefreshKey('plans');
       ref.invalidate(plansProvider);
       if (context.mounted) {
         UiUtils.showSuccessPopup(
@@ -560,7 +561,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
     }
 
     final income = parsed['income'] as double? ?? 0.0;
-    final incomeNote = parsed['incomeNote']?.toString() ?? '';
+    final incomes = (parsed['incomes'] as List<Map<String, dynamic>>?) ?? [];
     final expenses = (parsed['expenses'] as List<Map<String, dynamic>>?) ?? [];
     final totalExpense = expenses.fold<double>(0.0, (sum, e) => sum + (e['amount'] as double? ?? 0.0));
     final estBalance = income - totalExpense;
@@ -580,23 +581,13 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          monthTitle,
-                          style: const TextStyle(
-                            color: AppColors.deepText,
-                            fontSize: 15.5,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        if (incomeNote.isNotEmpty)
-                          Text(
-                            incomeNote,
-                            style: const TextStyle(color: AppColors.muted, fontSize: 11),
-                          ),
-                      ],
+                    child: Text(
+                      monthTitle,
+                      style: const TextStyle(
+                        color: AppColors.deepText,
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                   Row(
@@ -684,33 +675,55 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
                   ),
                 ],
               ),
-              if (expenses.isNotEmpty) ...[
+              if (incomes.isNotEmpty || expenses.isNotEmpty) ...[
                 const SizedBox(height: 10),
                 const Divider(color: Colors.black12, height: 1),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 6,
                   runSpacing: 6,
-                  children: expenses.map((e) {
-                    final title = e['title']?.toString() ?? '';
-                    final amt = e['amount'] as double? ?? 0.0;
-                    return Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.72),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Colors.black12),
-                      ),
-                      child: Text(
-                        '$title: ${UiUtils.formatAmount(amt, lang)}',
-                        style: const TextStyle(
-                          color: AppColors.ink,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
+                  children: [
+                    ...incomes.map((incItem) {
+                      final title = incItem['title']?.toString() ?? '';
+                      final amt = incItem['amount'] as double? ?? 0.0;
+                      return Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE6F7F0),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.4)),
                         ),
-                      ),
-                    );
-                  }).toList(),
+                        child: Text(
+                          '+ $title: ${UiUtils.formatAmount(amt, lang)}',
+                          style: const TextStyle(
+                            color: Color(0xFF047857),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      );
+                    }),
+                    ...expenses.map((e) {
+                      final title = e['title']?.toString() ?? '';
+                      final amt = e['amount'] as double? ?? 0.0;
+                      return Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.72),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: Colors.black12),
+                        ),
+                        child: Text(
+                          '- $title: ${UiUtils.formatAmount(amt, lang)}',
+                          style: const TextStyle(
+                            color: AppColors.ink,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      );
+                    }),
+                  ],
                 ),
               ],
             ],

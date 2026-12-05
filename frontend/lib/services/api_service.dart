@@ -106,6 +106,10 @@ class ApiService {
     _bypassCacheOnce.addAll(['dashboard', 'transactions', 'loans', 'plans', 'monthly_trend', '__cat_all__']);
   }
 
+  void markRefreshKey(String key) {
+    _bypassCacheOnce.add(key);
+  }
+
   static Future<void> clearAllCache() async {
     final prefs = await SharedPreferences.getInstance();
     final keys = prefs.getKeys().where((k) => k.startsWith(_cachePrefix)).toList();

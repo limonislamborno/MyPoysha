@@ -23,8 +23,31 @@ class MonthlyForecastCodec {
     try {
       final raw = jsonDecode(text.substring(prefix.length));
       if (raw is Map<String, dynamic>) {
-        final double income = double.tryParse(raw['income']?.toString() ?? '0') ?? 0.0;
-        final String incomeNote = raw['incomeNote']?.toString() ?? '';
+        final List<Map<String, dynamic>> incomes = [];
+        double totalIncome = 0.0;
+        if (raw['incomes'] is List) {
+          for (final item in (raw['incomes'] as List)) {
+            if (item is Map) {
+              final amt = double.tryParse(item['amount']?.toString() ?? '0') ?? 0.0;
+              totalIncome += amt;
+              incomes.add({
+                'title': item['title']?.toString() ?? '',
+                'amount': amt,
+              });
+            }
+          }
+        } else {
+          final double legacyIncome = double.tryParse(raw['income']?.toString() ?? '0') ?? 0.0;
+          final String legacyNote = raw['incomeNote']?.toString() ?? '';
+          totalIncome = legacyIncome;
+          if (legacyIncome > 0 || legacyNote.isNotEmpty) {
+            incomes.add({
+              'title': legacyNote.isNotEmpty ? legacyNote : 'Income',
+              'amount': legacyIncome,
+            });
+          }
+        }
+
         final List<Map<String, dynamic>> expenses = [];
         if (raw['expenses'] is List) {
           for (final item in (raw['expenses'] as List)) {
@@ -37,8 +60,9 @@ class MonthlyForecastCodec {
           }
         }
         return {
-          'income': income,
-          'incomeNote': incomeNote,
+          'income': totalIncome,
+          'incomes': incomes,
+          'incomeNote': incomes.map((e) => e['title']?.toString() ?? '').where((t) => t.isNotEmpty).join(', '),
           'expenses': expenses,
         };
       }
@@ -47,14 +71,17 @@ class MonthlyForecastCodec {
   }
 
   static String encode({
-    required double income,
-    required String incomeNote,
+    required List<Map<String, dynamic>> incomes,
     required List<Map<String, dynamic>> expenses,
   }) {
+    final totalIncome = incomes.fold<double>(
+      0.0,
+      (sum, item) => sum + (double.tryParse(item['amount']?.toString() ?? '0') ?? 0.0),
+    );
     return '$prefix${jsonEncode({
-      'v': 1,
-      'income': income,
-      'incomeNote': incomeNote,
+      'v': 2,
+      'income': totalIncome,
+      'incomes': incomes,
       'expenses': expenses,
     })}';
   }
@@ -66,11 +93,11 @@ class MonthlyForecastCodec {
   }
 }
 
-class _ExpenseRowControllers {
+class _ItemRowControllers {
   final TextEditingController titleController;
   final TextEditingController amountController;
 
-  _ExpenseRowControllers({String title = '', String amount = ''})
+  _ItemRowControllers({String title = '', String amount = ''})
       : titleController = TextEditingController(text: title),
         amountController = TextEditingController(text: amount);
 
@@ -96,11 +123,11 @@ class MonthlyPlanSheet extends ConsumerStatefulWidget {
 
 class _MonthlyPlanSheetState extends ConsumerState<MonthlyPlanSheet> {
   late DateTime _selectedMonth;
-  final _incomeController = TextEditingController();
-  final _incomeNoteController = TextEditingController();
-  final List<_ExpenseRowControllers> _expenseRows = [];
+  final List<_ItemRowControllers> _incomeRows = [];
+  final List<_ItemRowControllers> _expenseRows = [];
   String? _editingPlanId;
   bool _isLoading = false;
+  String _error = '';
 
   @override
   void initState() {
@@ -111,55 +138,59 @@ class _MonthlyPlanSheetState extends ConsumerState<MonthlyPlanSheet> {
 
   @override
   void dispose() {
-    _incomeController.dispose();
-    _incomeNoteController.dispose();
-    for (final row in _expenseRows) {
-      row.dispose();
-    }
+    _clearRows();
     super.dispose();
   }
 
   String _keyFor(DateTime dt) => '${dt.year}-${dt.month.toString().padLeft(2, '0')}';
 
   void _clearRows() {
+    for (final row in _incomeRows) {
+      row.dispose();
+    }
+    _incomeRows.clear();
     for (final row in _expenseRows) {
       row.dispose();
     }
     _expenseRows.clear();
   }
 
+  void _populateRows(List<_ItemRowControllers> target, List<Map<String, dynamic>> items) {
+    for (final item in items) {
+      final amt = item['amount'] as double? ?? 0.0;
+      target.add(_ItemRowControllers(
+        title: item['title']?.toString() ?? '',
+        amount: amt > 0
+            ? (amt == amt.truncateToDouble() ? amt.toInt().toString() : amt.toString())
+            : '',
+      ));
+    }
+    if (target.isEmpty) {
+      target.add(_ItemRowControllers());
+    }
+  }
+
   void _loadForMonth(DateTime month) {
     _clearRows();
+    _error = '';
     final key = _keyFor(month);
     final existing = widget.existingPlansByMonthKey[key];
     if (existing != null) {
       _editingPlanId = existing['id']?.toString();
       final parsed = MonthlyForecastCodec.parse(existing);
       if (parsed != null) {
-        final inc = parsed['income'] as double? ?? 0.0;
-        _incomeController.text = inc > 0
-            ? (inc == inc.truncateToDouble() ? inc.toInt().toString() : inc.toString())
-            : '';
-        _incomeNoteController.text = parsed['incomeNote']?.toString() ?? '';
-        final exps = (parsed['expenses'] as List<Map<String, dynamic>>?) ?? [];
-        for (final e in exps) {
-          final amt = e['amount'] as double? ?? 0.0;
-          _expenseRows.add(_ExpenseRowControllers(
-            title: e['title']?.toString() ?? '',
-            amount: amt > 0
-                ? (amt == amt.truncateToDouble() ? amt.toInt().toString() : amt.toString())
-                : '',
-          ));
-        }
+        _populateRows(_incomeRows, (parsed['incomes'] as List<Map<String, dynamic>>?) ?? []);
+        _populateRows(_expenseRows, (parsed['expenses'] as List<Map<String, dynamic>>?) ?? []);
       }
     } else {
       _editingPlanId = null;
-      _incomeController.clear();
-      _incomeNoteController.clear();
     }
 
+    if (_incomeRows.isEmpty) {
+      _incomeRows.add(_ItemRowControllers());
+    }
     if (_expenseRows.isEmpty) {
-      _expenseRows.add(_ExpenseRowControllers());
+      _expenseRows.add(_ItemRowControllers());
     }
   }
 
@@ -170,49 +201,53 @@ class _MonthlyPlanSheetState extends ConsumerState<MonthlyPlanSheet> {
     });
   }
 
-  double get _totalPlannedIncome => double.tryParse(_incomeController.text.trim()) ?? 0.0;
-
-  double get _totalPlannedExpense {
+  double _sumRows(List<_ItemRowControllers> rows) {
     double sum = 0.0;
-    for (final r in _expenseRows) {
+    for (final r in rows) {
       sum += double.tryParse(r.amountController.text.trim()) ?? 0.0;
     }
     return sum;
   }
 
-  Future<void> _submit() async {
-    final lang = ref.read(languageProvider);
-    final income = _totalPlannedIncome;
-    final List<Map<String, dynamic>> expenses = [];
-    for (final row in _expenseRows) {
+  double get _totalPlannedIncome => _sumRows(_incomeRows);
+  double get _totalPlannedExpense => _sumRows(_expenseRows);
+
+  List<Map<String, dynamic>> _collectRows(List<_ItemRowControllers> rows, String fallbackTitle) {
+    final List<Map<String, dynamic>> list = [];
+    for (final row in rows) {
       final title = row.titleController.text.trim();
       final amt = double.tryParse(row.amountController.text.trim()) ?? 0.0;
       if (title.isNotEmpty || amt > 0) {
-        expenses.add({
-          'title': title.isNotEmpty ? title : (lang == 'bn' ? 'অন্যান্য খরচ' : 'Other expense'),
+        list.add({
+          'title': title.isNotEmpty ? title : fallbackTitle,
           'amount': amt,
         });
       }
     }
+    return list;
+  }
 
-    if (income <= 0 && expenses.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            lang == 'bn'
-                ? 'অনুগ্রহ করে অন্তত সম্ভাব্য আয় বা একটি খরচের তথ্য দিন'
-                : 'Please enter expected income or at least one expense item',
-          ),
-        ),
-      );
+  Future<void> _submit() async {
+    final lang = ref.read(languageProvider);
+    final incomes = _collectRows(_incomeRows, lang == 'bn' ? 'অন্যান্য আয়' : 'Other income');
+    final expenses = _collectRows(_expenseRows, lang == 'bn' ? 'অন্যান্য খরচ' : 'Other expense');
+
+    if (incomes.isEmpty && expenses.isEmpty) {
+      setState(() {
+        _error = lang == 'bn'
+            ? 'অনুগ্রহ করে অন্তত একটি আয় বা খরচের খাত দিন'
+            : 'Please enter at least one income or expense item';
+      });
       return;
     }
 
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _error = '';
+    });
     try {
       final encoded = MonthlyForecastCodec.encode(
-        income: income,
-        incomeNote: _incomeNoteController.text.trim(),
+        incomes: incomes,
         expenses: expenses,
       );
       final planDate =
@@ -228,6 +263,7 @@ class _MonthlyPlanSheetState extends ConsumerState<MonthlyPlanSheet> {
       } else {
         await ref.read(apiServiceProvider).createPlan(data);
       }
+      ref.read(apiServiceProvider).markRefreshKey('plans');
       ref.invalidate(plansProvider);
       if (mounted) {
         Navigator.pop(context);
@@ -238,13 +274,142 @@ class _MonthlyPlanSheetState extends ConsumerState<MonthlyPlanSheet> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppTranslations.t('saveFailed', lang))),
-        );
+        setState(() {
+          _error = AppTranslations.t('saveFailed', lang);
+        });
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  List<Widget> _buildItemRowsSection({
+    required String title,
+    required String addLabel,
+    required String itemHint,
+    required List<_ItemRowControllers> rows,
+    required Color accentColor,
+  }) {
+    return [
+      Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(color: AppColors.muted, fontSize: 12.5, fontWeight: FontWeight.w600),
+          ),
+          GestureDetector(
+            onTap: () {
+              setState(() {
+                rows.add(_ItemRowControllers());
+              });
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: accentColor.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(LucideIcons.plus, size: 13, color: accentColor == AppColors.income ? const Color(0xFF047857) : AppColors.deepText),
+                  const SizedBox(width: 4),
+                  Text(
+                    addLabel,
+                    style: TextStyle(
+                      color: accentColor == AppColors.income ? const Color(0xFF047857) : AppColors.deepText,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      ...List.generate(rows.length, (idx) {
+        final row = rows[idx];
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Row(
+            children: [
+              Expanded(
+                flex: 6,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.black12),
+                  ),
+                  child: TextField(
+                    controller: row.titleController,
+                    onChanged: (_) {
+                      if (_error.isNotEmpty) setState(() => _error = '');
+                    },
+                    style: const TextStyle(color: AppColors.ink, fontSize: 13.5),
+                    decoration: InputDecoration(
+                      hintText: itemHint,
+                      hintStyle: const TextStyle(color: Colors.black38, fontSize: 12.5),
+                      border: InputBorder.none,
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 11),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 4,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.black12),
+                  ),
+                  child: TextField(
+                    controller: row.amountController,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    onChanged: (_) => setState(() => _error = ''),
+                    style: const TextStyle(color: AppColors.ink, fontSize: 14, fontWeight: FontWeight.w600),
+                    decoration: const InputDecoration(
+                      hintText: '৳ 0',
+                      hintStyle: TextStyle(color: Colors.black38, fontSize: 13),
+                      border: InputBorder.none,
+                      isDense: true,
+                      contentPadding: EdgeInsets.symmetric(vertical: 11),
+                    ),
+                  ),
+                ),
+              ),
+              if (rows.length > 1) ...[
+                const SizedBox(width: 6),
+                GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      final removed = rows.removeAt(idx);
+                      removed.dispose();
+                    });
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: AppColors.expense.withValues(alpha: 0.12),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(LucideIcons.trash2, size: 15, color: AppColors.expense),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+      }),
+    ];
   }
 
   @override
@@ -427,183 +592,32 @@ class _MonthlyPlanSheetState extends ConsumerState<MonthlyPlanSheet> {
                 ),
                 const SizedBox(height: 16),
 
-                // Expected Income Input
-                Text(
-                  lang == 'bn' ? 'সম্ভাব্য আয় (৳)' : 'Expected Income (৳)',
-                  style: const TextStyle(color: AppColors.muted, fontSize: 12.5, fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    Expanded(
-                      flex: 5,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.black12),
-                        ),
-                        child: TextField(
-                          controller: _incomeController,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          onChanged: (_) => setState(() {}),
-                          style: const TextStyle(color: AppColors.ink, fontSize: 15, fontWeight: FontWeight.w600),
-                          decoration: InputDecoration(
-                            hintText: lang == 'bn' ? 'যেমন ৫০০০০' : 'e.g. 50000',
-                            hintStyle: const TextStyle(color: Colors.black38, fontSize: 13.5),
-                            border: InputBorder.none,
-                            isDense: true,
-                            contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      flex: 6,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.black12),
-                        ),
-                        child: TextField(
-                          controller: _incomeNoteController,
-                          style: const TextStyle(color: AppColors.ink, fontSize: 13.5),
-                          decoration: InputDecoration(
-                            hintText: lang == 'bn' ? 'উৎস (যেমন বেতন)' : 'Source (e.g. Salary)',
-                            hintStyle: const TextStyle(color: Colors.black38, fontSize: 12.5),
-                            border: InputBorder.none,
-                            isDense: true,
-                            contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+                // Expected Income Breakdown Section
+                ..._buildItemRowsSection(
+                  title: lang == 'bn' ? 'সম্ভাব্য আয় (কোথা থেকে আসবে)' : 'Expected Income Sources',
+                  addLabel: lang == 'bn' ? 'আয় যোগ' : 'Add income',
+                  itemHint: lang == 'bn' ? 'উৎস (যেমন বেতন / টিউশন)' : 'Source (e.g. Salary)',
+                  rows: _incomeRows,
+                  accentColor: AppColors.income,
                 ),
                 const SizedBox(height: 18),
 
                 // Cost Breakdown Section
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      lang == 'bn' ? 'কোথায় কত খরচ হবে' : 'Where money will be spent',
-                      style: const TextStyle(color: AppColors.muted, fontSize: 12.5, fontWeight: FontWeight.w600),
-                    ),
-                    GestureDetector(
-                      onTap: () {
-                        setState(() {
-                          _expenseRows.add(_ExpenseRowControllers());
-                        });
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: AppColors.deepText.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(LucideIcons.plus, size: 13, color: AppColors.deepText),
-                            const SizedBox(width: 4),
-                            Text(
-                              lang == 'bn' ? 'খাত যোগ' : 'Add item',
-                              style: const TextStyle(
-                                color: AppColors.deepText,
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
+                ..._buildItemRowsSection(
+                  title: lang == 'bn' ? 'কোথায় কত খরচ হবে' : 'Where money will be spent',
+                  addLabel: lang == 'bn' ? 'খাত যোগ' : 'Add item',
+                  itemHint: lang == 'bn' ? 'খাত (যেমন বাসাভাড়া)' : 'Item (e.g. Rent)',
+                  rows: _expenseRows,
+                  accentColor: AppColors.expense,
                 ),
-                const SizedBox(height: 8),
 
-                ...List.generate(_expenseRows.length, (idx) {
-                  final row = _expenseRows[idx];
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          flex: 6,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: Colors.black12),
-                            ),
-                            child: TextField(
-                              controller: row.titleController,
-                              style: const TextStyle(color: AppColors.ink, fontSize: 13.5),
-                              decoration: InputDecoration(
-                                hintText: lang == 'bn' ? 'খাত (যেমন বাসাভাড়া)' : 'Item (e.g. Rent)',
-                                hintStyle: const TextStyle(color: Colors.black38, fontSize: 12.5),
-                                border: InputBorder.none,
-                                isDense: true,
-                                contentPadding: const EdgeInsets.symmetric(vertical: 11),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          flex: 4,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: Colors.black12),
-                            ),
-                            child: TextField(
-                              controller: row.amountController,
-                              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                              onChanged: (_) => setState(() {}),
-                              style: const TextStyle(color: AppColors.ink, fontSize: 14, fontWeight: FontWeight.w600),
-                              decoration: const InputDecoration(
-                                hintText: '৳ 0',
-                                hintStyle: TextStyle(color: Colors.black38, fontSize: 13),
-                                border: InputBorder.none,
-                                isDense: true,
-                                contentPadding: EdgeInsets.symmetric(vertical: 11),
-                              ),
-                            ),
-                          ),
-                        ),
-                        if (_expenseRows.length > 1) ...[
-                          const SizedBox(width: 6),
-                          GestureDetector(
-                            onTap: () {
-                              setState(() {
-                                final removed = _expenseRows.removeAt(idx);
-                                removed.dispose();
-                              });
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: AppColors.expense.withValues(alpha: 0.12),
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(LucideIcons.trash2, size: 15, color: AppColors.expense),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  );
-                }),
-
+                if (_error.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    _error,
+                    style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 12.5, fontWeight: FontWeight.w600),
+                  ),
+                ],
                 const SizedBox(height: 18),
 
                 // Submit Button
@@ -629,7 +643,7 @@ class _MonthlyPlanSheetState extends ConsumerState<MonthlyPlanSheet> {
                         : Text(
                             isEdit
                                 ? (lang == 'bn' ? 'আপডেট করুন' : 'Update Plan')
-                                : AppTranslations.t('savePlan', lang),
+                                : (lang == 'bn' ? 'পরিকল্পনা সংরক্ষণ করুন' : 'Save Plan'),
                             style: const TextStyle(
                               color: Color(0xFF3B1E00),
                               fontSize: 14,

@@ -19,6 +19,7 @@ class AddPlanSheet extends ConsumerStatefulWidget {
 class _AddPlanSheetState extends ConsumerState<AddPlanSheet> {
   late final TextEditingController _textController;
   bool _isLoading = false;
+  String _error = '';
   late DateTime _selectedDate;
 
   @override
@@ -39,9 +40,18 @@ class _AddPlanSheetState extends ConsumerState<AddPlanSheet> {
   }
 
   Future<void> _submit() async {
-    if (_textController.text.trim().isEmpty) return;
+    final lang = ref.read(languageProvider);
+    if (_textController.text.trim().isEmpty) {
+      setState(() {
+        _error = lang == 'bn' ? 'অনুগ্রহ করে কাজের বিবরণ লিখুন' : 'Please enter task details';
+      });
+      return;
+    }
 
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _error = '';
+    });
     try {
       final data = {
         'text': _textController.text.trim(),
@@ -53,19 +63,20 @@ class _AddPlanSheetState extends ConsumerState<AddPlanSheet> {
       } else {
         await ref.read(apiServiceProvider).createPlan(data);
       }
+      ref.read(apiServiceProvider).markRefreshKey('plans');
       ref.invalidate(plansProvider);
       if (mounted) {
         Navigator.pop(context);
         UiUtils.showSuccessPopup(
           context,
-          AppTranslations.t(isEdit ? 'updateSuccess' : 'saveSuccess', ref.read(languageProvider)),
+          AppTranslations.t(isEdit ? 'updateSuccess' : 'saveSuccess', lang),
         );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppTranslations.t('saveFailed', ref.read(languageProvider)))),
-        );
+        setState(() {
+          _error = AppTranslations.t('saveFailed', lang);
+        });
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -112,7 +123,7 @@ class _AddPlanSheetState extends ConsumerState<AddPlanSheet> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(isEdit ? (lang == 'bn' ? 'পরিকল্পনা সম্পাদনা' : 'Edit Plan') : AppTranslations.t('plannerTitle', lang), style: const TextStyle(color: AppColors.deepText, fontSize: 19, fontFamily: 'Tiro Bangla', fontWeight: FontWeight.bold)),
+                    Text(isEdit ? (lang == 'bn' ? 'টাস্ক শিডিউল সম্পাদনা' : 'Edit Task Schedule') : AppTranslations.t('plannerTitle', lang), style: const TextStyle(color: AppColors.deepText, fontSize: 19, fontFamily: 'Tiro Bangla', fontWeight: FontWeight.bold)),
                     GestureDetector(
                       onTap: () => Navigator.pop(context),
                       child: const Icon(LucideIcons.x, color: AppColors.muted, size: 20),
@@ -147,7 +158,7 @@ class _AddPlanSheetState extends ConsumerState<AddPlanSheet> {
                 const SizedBox(height: 16),
 
                 // Plan Text
-                Text(AppTranslations.t('plannerTitle', lang), style: const TextStyle(fontFamily: 'Hind Siliguri', color: AppColors.muted, fontSize: 12.5)),
+                Text(AppTranslations.t('taskDetails', lang), style: const TextStyle(fontFamily: 'Hind Siliguri', color: AppColors.muted, fontSize: 12.5)),
                 const SizedBox(height: 6),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
@@ -158,8 +169,11 @@ class _AddPlanSheetState extends ConsumerState<AddPlanSheet> {
                   ),
                   child: TextField(
                     controller: _textController,
-                    maxLines: 4,
-                    minLines: 3,
+                    maxLines: 8,
+                    minLines: 4,
+                    onChanged: (_) {
+                      if (_error.isNotEmpty) setState(() => _error = '');
+                    },
                     style: const TextStyle(color: AppColors.ink, fontSize: 14),
                     decoration: InputDecoration(
                       hintText: AppTranslations.t('planPlaceholder', lang),
@@ -169,7 +183,11 @@ class _AddPlanSheetState extends ConsumerState<AddPlanSheet> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 24),
+                if (_error.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text(_error, style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 12.5, fontWeight: FontWeight.w600)),
+                ],
+                const SizedBox(height: 22),
 
                 // Submit Button
                 GestureDetector(
