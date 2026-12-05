@@ -294,6 +294,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
           child: RefreshIndicator(
             color: AppColors.gold,
             onRefresh: () async {
+              ref.read(apiServiceProvider).markRefreshAll();
               await Future.wait([
                 ref.refresh(dashboardProvider.future),
                 ref.refresh(transactionsProvider.future),
@@ -595,6 +596,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
       case 'loan_repay_expense': return AppColors.expense;
       case 'salary': return const Color(0xFF20C997);
       case 'business': return const Color(0xFF0DCAF0);
+      case 'tada': return const Color(0xFF38BDF8);
       case 'other_income':
       case 'otherIncome': return const Color(0xFFFFC107);
       case 'loan_taken':
@@ -611,7 +613,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
       'shopping': 'কেনাকাটা', 'health': 'স্বাস্থ্য', 'education': 'শিক্ষা', 'other': 'অন্যান্য',
       'loanGiven': 'ধার দেওয়া', 'loan_given': 'ধার দেওয়া',
       'loanRepayExpense': 'ধার শোধ করলাম', 'loan_repay_expense': 'ধার শোধ করলাম',
-      'salary': 'বেতন', 'business': 'ব্যবসা', 'other_income': 'অন্যান্য আয়', 'otherIncome': 'অন্যান্য আয়',
+      'salary': 'বেতন', 'business': 'ব্যবসা', 'tada': 'টিএ/ডিএ', 'other_income': 'অন্যান্য আয়', 'otherIncome': 'অন্যান্য আয়',
       'loan_taken': 'ধার নেওয়া', 'loanTaken': 'ধার নেওয়া',
       'loan_repay_income': 'ধার ফেরত পেলাম', 'loanRepayIncome': 'ধার ফেরত পেলাম',
     };
@@ -620,7 +622,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
       'shopping': 'Shopping', 'health': 'Health', 'education': 'Education', 'other': 'Other',
       'loanGiven': 'Loan given', 'loan_given': 'Loan given',
       'loanRepayExpense': 'Loan repaid by me', 'loan_repay_expense': 'Loan repaid by me',
-      'salary': 'Salary', 'business': 'Business', 'other_income': 'Other income', 'otherIncome': 'Other income',
+      'salary': 'Salary', 'business': 'Business', 'tada': 'TA/DA', 'other_income': 'Other income', 'otherIncome': 'Other income',
       'loan_taken': 'Loan taken', 'loanTaken': 'Loan taken',
       'loan_repay_income': 'Loan repaid to me', 'loanRepayIncome': 'Loan repaid to me',
     };

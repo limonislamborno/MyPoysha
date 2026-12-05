@@ -10,5 +10,6 @@ import java.util.List;
 @Repository
 public interface LoanPaymentRepository extends JpaRepository<LoanPayment, UUID> {
     List<LoanPayment> findByLoanId(UUID loanId);
+    List<LoanPayment> findByLoanIdIn(List<UUID> loanIds);
 }
 

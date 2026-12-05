@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class InactiveAccountException implements Exception {
   final String message;
@@ -11,11 +13,16 @@ class InactiveAccountException implements Exception {
 }
 
 class ApiService {
+  static const String _cachePrefix = 'mypoysha_api_cache_v1_';
+
   final Dio _dio;
+  final Set<String> _loadedFromNetwork = {};
+  final Set<String> _bypassCacheOnce = {};
+  Future<void>? _warmupInFlight;
 
   ApiService()
       : _dio = Dio(BaseOptions(
-          //baseUrl: kIsWeb ? 'http://127.0.0.1:8080/api' : 'http://192.168.0.110:8080/api',
+        //  baseUrl: kIsWeb ? 'http://127.0.0.1:8080/api' : 'http://192.168.0.110:8080/api',
 
           baseUrl: 'https://mypoysha.onrender.com/api',
           connectTimeout: const Duration(seconds: 45),
@@ -81,7 +88,112 @@ class ApiService {
     return false;
   }
 
+  /// Wakes up the backend server in the background without blocking UI.
+  Future<void> warmupServer() {
+    if (_warmupInFlight != null) return _warmupInFlight!;
+    final healthUrl = _dio.options.baseUrl.replaceFirst(RegExp(r'/api/?$'), '/health');
+    final dio = Dio(BaseOptions(
+      connectTimeout: const Duration(seconds: 45),
+      receiveTimeout: const Duration(seconds: 45),
+    ));
+    _warmupInFlight = dio.get(healthUrl).then<void>((_) {}).catchError((_) {}).whenComplete(() {
+      _warmupInFlight = null;
+    });
+    return _warmupInFlight!;
+  }
+
+  void markRefreshAll() {
+    _bypassCacheOnce.addAll(['dashboard', 'transactions', 'loans', 'plans', 'monthly_trend', '__cat_all__']);
+  }
+
+  static Future<void> clearAllCache() async {
+    final prefs = await SharedPreferences.getInstance();
+    final keys = prefs.getKeys().where((k) => k.startsWith(_cachePrefix)).toList();
+    for (final k in keys) {
+      await prefs.remove(k);
+    }
+  }
+
+  void resetSessionMemory() {
+    _loadedFromNetwork.clear();
+    _bypassCacheOnce.clear();
+  }
+
+  String? get _currentUserId => Supabase.instance.client.auth.currentUser?.id;
+
+  Future<T?> _readCache<T>(String key) async {
+    final uid = _currentUserId;
+    if (uid == null) return null;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString('$_cachePrefix${uid}_$key');
+      if (raw == null || raw.isEmpty) return null;
+      return jsonDecode(raw) as T;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _writeCache(String key, dynamic value) async {
+    final uid = _currentUserId;
+    if (uid == null) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('$_cachePrefix${uid}_$key', jsonEncode(value));
+    } catch (_) {}
+  }
+
+  Stream<T> streamWithCache<T>(String cacheKey, Future<T> Function() fetcher) async* {
+    bool bypass = _bypassCacheOnce.remove(cacheKey);
+    if (!bypass && cacheKey.startsWith('cat_') && _bypassCacheOnce.remove('__cat_all__')) {
+      bypass = true;
+    }
+
+    bool emittedCache = false;
+    if (!bypass && !_loadedFromNetwork.contains(cacheKey)) {
+      final cached = await _readCache<T>(cacheKey);
+      if (cached != null) {
+        emittedCache = true;
+        yield cached;
+      }
+    }
+
+    try {
+      final fresh = await fetcher();
+      _loadedFromNetwork.add(cacheKey);
+      await _writeCache(cacheKey, fresh);
+      yield fresh;
+    } catch (e) {
+      if (!emittedCache) {
+        rethrow;
+      }
+    }
+  }
+
   Future<bool> checkAccountStatus() async {
+    final user = Supabase.instance.client.auth.currentUser;
+    // 1. Instant direct check via Supabase profiles (always-on, zero Render cold-start wait)
+    if (user != null) {
+      try {
+        final res = await Supabase.instance.client
+            .from('profiles')
+            .select('is_active')
+            .eq('id', user.id)
+            .maybeSingle();
+        if (res != null && res['is_active'] != null) {
+          final active = res['is_active'] as bool;
+          if (!active) {
+            throw InactiveAccountException();
+          }
+          return active;
+        }
+      } catch (e) {
+        if (e is InactiveAccountException) rethrow;
+        debugPrint('Supabase account status check fallback: $e');
+      }
+    }
+
+    // 2. Fallback to Backend API if needed
     try {
       final response = await _dio.get('/auth/status');
       if (response.data is Map && response.data['active'] != null) {
@@ -137,6 +249,11 @@ class ApiService {
 
   Future<Map<String, dynamic>> createTransaction(Map<String, dynamic> data) async {
     final response = await _dio.post('/transactions', data: data);
+    return response.data;
+  }
+
+  Future<Map<String, dynamic>> updateTransaction(String id, Map<String, dynamic> data) async {
+    final response = await _dio.put('/transactions/$id', data: data);
     return response.data;
   }
 

@@ -5,9 +5,9 @@ import '../../core/constants.dart';
 import '../../services/auth_service.dart';
 import '../../services/api_service.dart';
 import 'signup_screen.dart';
-import '../../main.dart';
 import '../../providers/dashboard_provider.dart';
 import '../../core/translations.dart';
+import '../dashboard/home_screen.dart';
 import 'forgot_password_screen.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -31,6 +31,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (widget.initialError != null && widget.initialError!.isNotEmpty) {
       _error = widget.initialError!;
     }
+    Future.microtask(() => ref.read(apiServiceProvider).warmupServer());
   }
 
   Future<void> _login() async {
@@ -65,6 +66,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         }
       }
 
+      ref.read(apiServiceProvider).resetSessionMemory();
       ref.invalidate(dashboardProvider);
       ref.invalidate(transactionsProvider);
       ref.invalidate(loansProvider);
@@ -75,7 +77,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (mounted) {
         Navigator.pushAndRemoveUntil(
           context,
-          MaterialPageRoute(builder: (_) => const InitialAuthWrapper()),
+          MaterialPageRoute(builder: (_) => const HomeScreen()),
           (route) => false,
         );
       }
@@ -210,11 +212,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             hintStyle: const TextStyle(color: Colors.black38),
                             prefixIcon: const Icon(LucideIcons.lock, color: Colors.black26),
                             suffixIcon: IconButton(
-                              icon: Icon(
-                                _obscurePassword ? LucideIcons.eyeOff : LucideIcons.eye,
-                                color: Colors.black45,
-                                size: 20,
-                              ),
+                              icon: _obscurePassword
+                                  ? const Icon(LucideIcons.eyeOff, color: Colors.black45, size: 20)
+                                  : const Icon(LucideIcons.eye, color: Colors.black45, size: 20),
                               onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                             ),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),

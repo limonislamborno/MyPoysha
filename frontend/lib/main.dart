@@ -49,6 +49,7 @@ class _MyPoyshaAppState extends ConsumerState<MyPoyshaApp> with WidgetsBindingOb
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    Future.microtask(() => ref.read(apiServiceProvider).warmupServer());
     _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((data) {
       if (data.event == AuthChangeEvent.signedIn) {
         _lastActivity = DateTime.now();
@@ -199,26 +200,36 @@ class _InitialAuthWrapperState extends ConsumerState<InitialAuthWrapper> {
       }
       await AuthService.recordActivityTimestamp();
 
-      try {
-        await ref.read(apiServiceProvider).checkAccountStatus();
-      } catch (e) {
-        if (e is InactiveAccountException || e.toString().contains('USER_INACTIVE')) {
-          await ref.read(authServiceProvider).logout();
-          final lang = ref.read(languageProvider);
-          if (mounted) {
-            setState(() {
-              _authError = AppTranslations.t('inactiveUserNotice', lang);
-              _isChecking = false;
-            });
-            return;
-          }
-        }
+      // Show HomeScreen right away without blocking on network; verify status in background
+      if (mounted) {
+        setState(() {
+          _isChecking = false;
+        });
       }
+      _verifyAccountStatusInBackground();
+      return;
     }
     if (mounted) {
       setState(() {
         _isChecking = false;
       });
+    }
+  }
+
+  Future<void> _verifyAccountStatusInBackground() async {
+    try {
+      await ref.read(apiServiceProvider).checkAccountStatus();
+    } catch (e) {
+      if (e is InactiveAccountException || e.toString().contains('USER_INACTIVE')) {
+        await ref.read(authServiceProvider).logout();
+        final lang = ref.read(languageProvider);
+        appNavigatorKey.currentState?.pushAndRemoveUntil(
+          MaterialPageRoute(
+            builder: (_) => LoginScreen(initialError: AppTranslations.t('inactiveUserNotice', lang)),
+          ),
+          (route) => false,
+        );
+      }
     }
   }
 

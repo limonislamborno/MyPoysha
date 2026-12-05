@@ -31,6 +31,12 @@ public class TransactionController {
         return ResponseEntity.ok(transactionService.createTransaction(userId, dto));
     }
 
+    @PutMapping("/{id}")
+    public ResponseEntity<TransactionDto> updateTransaction(@PathVariable UUID id, @RequestBody TransactionDto dto, Authentication authentication) {
+        UUID userId = (UUID) authentication.getPrincipal();
+        return ResponseEntity.ok(transactionService.updateTransaction(id, userId, dto));
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteTransaction(@PathVariable UUID id, Authentication authentication) {
         UUID userId = (UUID) authentication.getPrincipal();

@@ -8,6 +8,7 @@ import '../../core/constants.dart';
 import '../../core/translations.dart';
 import '../../core/ui_utils.dart';
 import '../../widgets/glass_container.dart';
+import '../../services/api_service.dart';
 import '../../services/auth_service.dart';
 import '../../providers/dashboard_provider.dart';
 import 'transactions_screen.dart';
@@ -60,9 +61,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     if (index != -1 && _pageController.hasClients) {
       _pageController.jumpToPage(index);
-      if (tabKey == 'home') {
-        ref.invalidate(dashboardProvider);
-      }
     }
   }
 
@@ -80,9 +78,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               setState(() {
                 _currentIndex = index;
               });
-              if (_tabs[index] == 'home') {
-                ref.invalidate(dashboardProvider);
-              }
             }
           },
           children: [
@@ -437,6 +432,7 @@ class _DashboardTab extends ConsumerWidget {
           color: AppColors.gold,
           backgroundColor: const Color(0xFF2A1240),
           onRefresh: () async {
+            ref.read(apiServiceProvider).markRefreshAll();
             ref.invalidate(dashboardProvider);
             ref.invalidate(transactionsProvider);
             ref.invalidate(loansProvider);
@@ -582,6 +578,7 @@ class _DashboardTab extends ConsumerWidget {
                           'loan_repay_expense': {'bn': 'ধার শোধ করলাম', 'en': 'Loan repaid by me'},
                           'salary': {'bn': 'বেতন', 'en': 'Salary'},
                           'business': {'bn': 'ব্যবসা', 'en': 'Business'},
+                          'tada': {'bn': 'টিএ/ডিএ', 'en': 'TA/DA'},
                           'other_income': {'bn': 'অন্যান্য আয়', 'en': 'Other income'},
                           'loan_taken': {'bn': 'ধার নেওয়া', 'en': 'Loan taken'},
                           'loan_repay_income': {'bn': 'ধার ফেরত পেলাম', 'en': 'Loan repaid to me'},
@@ -604,11 +601,9 @@ class _DashboardTab extends ConsumerWidget {
                                     color: (isIncome ? AppColors.income : AppColors.expense).withOpacity(0.15),
                                     shape: BoxShape.circle,
                                   ),
-                                  child: Icon(
-                                    isIncome ? LucideIcons.arrowUpRight : LucideIcons.arrowDownRight,
-                                    color: isIncome ? AppColors.income : AppColors.expense,
-                                    size: 16,
-                                  ),
+                                  child: isIncome
+                                      ? const Icon(LucideIcons.arrowUpRight, color: AppColors.income, size: 16)
+                                      : const Icon(LucideIcons.arrowDownRight, color: AppColors.expense, size: 16),
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
@@ -650,7 +645,19 @@ class _DashboardTab extends ConsumerWidget {
         ),
       );
     },
-      loading: () => const Center(child: CircularProgressIndicator(color: AppColors.gold)),
+      loading: () => Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CircularProgressIndicator(color: AppColors.gold),
+            const SizedBox(height: 14),
+            Text(
+              lang == 'bn' ? 'ডেটা লোড হচ্ছে...' : 'Loading your data...',
+              style: const TextStyle(color: Colors.white70, fontSize: 13),
+            ),
+          ],
+        ),
+      ),
       error: (err, stack) {
         return Center(
           child: Padding(

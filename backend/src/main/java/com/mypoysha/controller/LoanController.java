@@ -45,7 +45,9 @@ public class LoanController {
         UUID userId = (UUID) authentication.getPrincipal();
         BigDecimal amount = new BigDecimal(payload.get("amount").toString());
         LocalDate date = LocalDate.parse(payload.get("paymentDate").toString());
-        loanService.recordPayment(id, userId, amount, date);
+        boolean affectBalance = payload.get("affectBalance") == null
+                || Boolean.parseBoolean(payload.get("affectBalance").toString());
+        loanService.recordPayment(id, userId, amount, date, affectBalance);
         return ResponseEntity.ok().build();
     }
 }

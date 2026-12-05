@@ -39,7 +39,7 @@ public class DashboardService {
     }
 
     public DashboardDto getDashboard(UUID userId, YearMonth month) {
-        monthlyCarryoverService.syncMonthlyCarryover(userId);
+        monthlyCarryoverService.ensureCarryoverSynced(userId);
 
         List<Transaction> txns = transactionRepository.findByUserId(userId);
         List<Loan> loans = loanRepository.findByUserId(userId);

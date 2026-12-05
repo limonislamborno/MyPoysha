@@ -5,6 +5,7 @@ import com.mypoysha.entity.Transaction;
 import com.mypoysha.repo.CategoryRepository;
 import com.mypoysha.repo.TransactionRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -12,6 +13,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 @Service
@@ -24,13 +26,42 @@ public class MonthlyCarryoverService {
 
     private final TransactionRepository transactionRepository;
     private final CategoryRepository categoryRepository;
+    private final ConcurrentHashMap<UUID, YearMonth> syncedMonthCache = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<UUID, Object> userLocks = new ConcurrentHashMap<>();
 
     public MonthlyCarryoverService(TransactionRepository transactionRepository, CategoryRepository categoryRepository) {
         this.transactionRepository = transactionRepository;
         this.categoryRepository = categoryRepository;
     }
 
-    public synchronized void syncMonthlyCarryover(UUID userId) {
+    @Transactional(propagation = Propagation.SUPPORTS)
+    public void invalidateUser(UUID userId) {
+        if (userId != null) {
+            syncedMonthCache.remove(userId);
+        }
+    }
+
+    @Transactional(propagation = Propagation.SUPPORTS)
+    public void ensureCarryoverSynced(UUID userId) {
+        if (userId == null) return;
+        YearMonth currentMonth = YearMonth.now(BD_ZONE);
+        if (currentMonth.equals(syncedMonthCache.get(userId))) {
+            return;
+        }
+        syncMonthlyCarryover(userId);
+    }
+
+    public void syncMonthlyCarryover(UUID userId) {
+        if (userId == null) return;
+        Object lock = userLocks.computeIfAbsent(userId, k -> new Object());
+        synchronized (lock) {
+            YearMonth currentMonth = YearMonth.now(BD_ZONE);
+            doSyncMonthlyCarryover(userId, currentMonth);
+            syncedMonthCache.put(userId, currentMonth);
+        }
+    }
+
+    private void doSyncMonthlyCarryover(UUID userId, YearMonth currentMonth) {
         List<Transaction> allTxns = transactionRepository.findByUserId(userId);
         if (allTxns == null || allTxns.isEmpty()) {
             return;
@@ -59,7 +90,6 @@ public class MonthlyCarryoverService {
                 .orElse(LocalDate.now(BD_ZONE));
 
         YearMonth startMonth = YearMonth.from(minDate);
-        YearMonth currentMonth = YearMonth.now(BD_ZONE);
 
         Map<YearMonth, List<Transaction>> carryoversByMonth = carryoverTxns.stream()
                 .collect(Collectors.groupingBy(t -> YearMonth.from(t.getTxnDate())));

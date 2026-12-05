@@ -45,7 +45,40 @@ public class LoanService {
     }
 
     public List<LoanDto> getLoans(UUID userId) {
-        return loanRepository.findByUserId(userId).stream().map(this::mapToDto).collect(Collectors.toList());
+        Set<UUID> loansWithBalanceTxn = transactionRepository.findByUserId(userId).stream()
+                .filter(t -> t.getLinkedLoan() != null)
+                .filter(t -> {
+                    String catId = t.getCategory() != null ? t.getCategory().getId() : null;
+                    return "loan_given".equals(catId) || "loan_taken".equals(catId);
+                })
+                .map(t -> t.getLinkedLoan().getId())
+                .collect(Collectors.toSet());
+
+        return loanRepository.findByUserId(userId).stream()
+                .map(loan -> mapToDto(loan, loansWithBalanceTxn.contains(loan.getId())))
+                .collect(Collectors.toList());
+    }
+
+    private Transaction buildInitialLoanTransaction(UUID userId, Loan loan) {
+        Transaction txn = new Transaction();
+        txn.setUserId(userId);
+        txn.setAmount(loan.getAmount());
+        txn.setTxnDate(loan.getLoanDate());
+        String loanNote = loan.getPersonName();
+        if (loan.getNote() != null && !loan.getNote().trim().isEmpty() && !"null".equalsIgnoreCase(loan.getNote().trim())) {
+            loanNote += " (" + loan.getNote().trim() + ")";
+        }
+        txn.setNote(loanNote);
+        txn.setLinkedLoan(loan);
+
+        if ("lent".equals(loan.getType())) {
+            txn.setType("expense");
+            txn.setCategory(categoryRepository.findById("loan_given").orElseThrow());
+        } else if ("borrowed".equals(loan.getType())) {
+            txn.setType("income");
+            txn.setCategory(categoryRepository.findById("loan_taken").orElseThrow());
+        }
+        return txn;
     }
 
     @Transactional
@@ -62,30 +95,14 @@ public class LoanService {
         
         Loan savedLoan = loanRepository.save(loan);
 
-        // Atomic Transaction Rule: Create linked transaction automatically
-        Transaction txn = new Transaction();
-        txn.setUserId(userId);
-        txn.setAmount(dto.getAmount());
-        txn.setTxnDate(dto.getLoanDate());
-        String loanNote = dto.getPersonName();
-        if (dto.getNote() != null && !dto.getNote().trim().isEmpty() && !"null".equalsIgnoreCase(dto.getNote().trim())) {
-            loanNote += " (" + dto.getNote().trim() + ")";
-        }
-        txn.setNote(loanNote);
-        txn.setLinkedLoan(savedLoan);
-
-        if ("lent".equals(dto.getType())) {
-            txn.setType("expense");
-            txn.setCategory(categoryRepository.findById("loan_given").orElseThrow());
-        } else if ("borrowed".equals(dto.getType())) {
-            txn.setType("income");
-            txn.setCategory(categoryRepository.findById("loan_taken").orElseThrow());
+        boolean affectBalance = dto.getAffectBalance() == null || dto.getAffectBalance();
+        if (affectBalance) {
+            Transaction txn = buildInitialLoanTransaction(userId, savedLoan);
+            transactionRepository.save(txn);
+            monthlyCarryoverService.syncMonthlyCarryover(userId);
         }
 
-        transactionRepository.save(txn);
-        monthlyCarryoverService.syncMonthlyCarryover(userId);
-
-        return mapToDto(savedLoan);
+        return mapToDto(savedLoan, affectBalance);
     }
 
     @Transactional
@@ -135,6 +152,9 @@ public class LoanService {
                 .collect(Collectors.toSet());
 
         List<Transaction> linkedTxns = transactionRepository.findByLinkedLoanId(loanId);
+        List<Transaction> initialTxns = new java.util.ArrayList<>();
+        List<Transaction> repaymentTxns = new java.util.ArrayList<>();
+
         for (Transaction txn : linkedTxns) {
             String catId = txn.getCategory() != null ? txn.getCategory().getId() : null;
             boolean isRepaymentTxn = paymentTxnIds.contains(txn.getId())
@@ -142,29 +162,53 @@ public class LoanService {
                     || "loan_repay_expense".equals(catId);
             if (isRepaymentTxn) {
                 txn.setNote("Repayment: " + savedLoan.getPersonName());
+                repaymentTxns.add(txn);
             } else {
-                txn.setAmount(savedLoan.getAmount());
-                txn.setTxnDate(savedLoan.getLoanDate());
-                txn.setNote(loanNote);
-                if ("lent".equals(savedLoan.getType())) {
-                    txn.setType("expense");
-                    txn.setCategory(categoryRepository.findById("loan_given").orElseThrow());
-                } else if ("borrowed".equals(savedLoan.getType())) {
-                    txn.setType("income");
-                    txn.setCategory(categoryRepository.findById("loan_taken").orElseThrow());
-                }
+                initialTxns.add(txn);
             }
         }
-        if (!linkedTxns.isEmpty()) {
-            transactionRepository.saveAll(linkedTxns);
+
+        if (!repaymentTxns.isEmpty()) {
+            transactionRepository.saveAll(repaymentTxns);
+        }
+
+        boolean wantAffectBalance = dto.getAffectBalance() != null
+                ? dto.getAffectBalance()
+                : !initialTxns.isEmpty();
+
+        if (wantAffectBalance) {
+            if (initialTxns.isEmpty()) {
+                transactionRepository.save(buildInitialLoanTransaction(userId, savedLoan));
+            } else {
+                for (Transaction txn : initialTxns) {
+                    txn.setAmount(savedLoan.getAmount());
+                    txn.setTxnDate(savedLoan.getLoanDate());
+                    txn.setNote(loanNote);
+                    if ("lent".equals(savedLoan.getType())) {
+                        txn.setType("expense");
+                        txn.setCategory(categoryRepository.findById("loan_given").orElseThrow());
+                    } else if ("borrowed".equals(savedLoan.getType())) {
+                        txn.setType("income");
+                        txn.setCategory(categoryRepository.findById("loan_taken").orElseThrow());
+                    }
+                }
+                transactionRepository.saveAll(initialTxns);
+            }
+        } else if (!initialTxns.isEmpty()) {
+            transactionRepository.deleteAll(initialTxns);
         }
 
         monthlyCarryoverService.syncMonthlyCarryover(userId);
-        return mapToDto(savedLoan);
+        return mapToDto(savedLoan, wantAffectBalance);
     }
 
     @Transactional
     public void recordPayment(UUID loanId, UUID userId, BigDecimal amount, LocalDate paymentDate) {
+        recordPayment(loanId, userId, amount, paymentDate, true);
+    }
+
+    @Transactional
+    public void recordPayment(UUID loanId, UUID userId, BigDecimal amount, LocalDate paymentDate, boolean affectBalance) {
         Loan loan = loanRepository.findById(loanId).orElseThrow(() -> new RuntimeException("Loan not found"));
         if (!loan.getUserId().equals(userId)) {
             throw new RuntimeException("Unauthorized");
@@ -180,23 +224,26 @@ public class LoanService {
         loan.setPaidAmount(loan.getPaidAmount().add(amount));
         loanRepository.save(loan);
 
-        // Atomic Transaction Rule: Create linked payment transaction
-        Transaction txn = new Transaction();
-        txn.setUserId(userId);
-        txn.setAmount(amount);
-        txn.setTxnDate(paymentDate);
-        txn.setNote("Repayment: " + loan.getPersonName());
-        txn.setLinkedLoan(loan);
+        Transaction savedTxn = null;
+        if (affectBalance) {
+            // Atomic Transaction Rule: Create linked payment transaction
+            Transaction txn = new Transaction();
+            txn.setUserId(userId);
+            txn.setAmount(amount);
+            txn.setTxnDate(paymentDate);
+            txn.setNote("Repayment: " + loan.getPersonName());
+            txn.setLinkedLoan(loan);
 
-        if ("lent".equals(loan.getType())) {
-            txn.setType("income");
-            txn.setCategory(categoryRepository.findById("loan_repay_income").orElseThrow());
-        } else if ("borrowed".equals(loan.getType())) {
-            txn.setType("expense");
-            txn.setCategory(categoryRepository.findById("loan_repay_expense").orElseThrow());
+            if ("lent".equals(loan.getType())) {
+                txn.setType("income");
+                txn.setCategory(categoryRepository.findById("loan_repay_income").orElseThrow());
+            } else if ("borrowed".equals(loan.getType())) {
+                txn.setType("expense");
+                txn.setCategory(categoryRepository.findById("loan_repay_expense").orElseThrow());
+            }
+
+            savedTxn = transactionRepository.save(txn);
         }
-
-        Transaction savedTxn = transactionRepository.save(txn);
 
         LoanPayment payment = new LoanPayment();
         payment.setLoan(loan);
@@ -205,10 +252,12 @@ public class LoanService {
         payment.setPaymentDate(paymentDate);
         loanPaymentRepository.save(payment);
 
-        monthlyCarryoverService.syncMonthlyCarryover(userId);
+        if (affectBalance) {
+            monthlyCarryoverService.syncMonthlyCarryover(userId);
+        }
     }
 
-    private LoanDto mapToDto(Loan loan) {
+    private LoanDto mapToDto(Loan loan, boolean affectBalance) {
         LoanDto dto = new LoanDto();
         dto.setId(loan.getId());
         dto.setType(loan.getType());
@@ -218,6 +267,7 @@ public class LoanService {
         dto.setNote(loan.getNote());
         dto.setLoanDate(loan.getLoanDate());
         dto.setDueDate(loan.getDueDate());
+        dto.setAffectBalance(affectBalance);
         return dto;
     }
 }

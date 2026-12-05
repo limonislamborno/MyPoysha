@@ -24,6 +24,7 @@ class _AddLoanSheetState extends ConsumerState<AddLoanSheet> {
   final _amountController = TextEditingController();
   final _noteController = TextEditingController();
   String _type = 'lent';
+  bool _affectBalance = true;
   bool _isLoading = false;
   DateTime _selectedDate = DateTime.now();
   DateTime _dueDate = DateTime.now().add(const Duration(days: 30));
@@ -37,6 +38,7 @@ class _AddLoanSheetState extends ConsumerState<AddLoanSheet> {
     final loan = widget.initialLoan;
     if (loan != null) {
       _type = loan['type']?.toString() ?? 'lent';
+      _affectBalance = loan['affectBalance'] != false;
       _nameController.text = loan['personName']?.toString() ?? '';
       final amt = double.tryParse(loan['amount']?.toString() ?? '');
       if (amt != null) {
@@ -97,6 +99,7 @@ class _AddLoanSheetState extends ConsumerState<AddLoanSheet> {
         'note': _noteController.text.trim(),
         'loanDate': _selectedDate.toIso8601String().split('T')[0],
         'dueDate': _dueDate.toIso8601String().split('T')[0],
+        'affectBalance': _affectBalance,
       };
       final isEdit = widget.initialLoan != null && widget.initialLoan!['id'] != null;
       if (isEdit) {
@@ -374,7 +377,67 @@ class _AddLoanSheetState extends ConsumerState<AddLoanSheet> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 16),
+
+                // Affect Main Balance Toggle
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.7),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: _affectBalance
+                          ? (_type == 'lent' ? AppColors.lent : AppColors.borrow).withValues(alpha: 0.5)
+                          : Colors.black12,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        LucideIcons.wallet,
+                        size: 18,
+                        color: _affectBalance
+                            ? (_type == 'lent' ? const Color(0xFFB57D06) : const Color(0xFF047857))
+                            : AppColors.muted,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _type == 'lent'
+                                  ? (lang == 'bn' ? 'মূল ব্যালেন্স থেকে বিয়োগ হবে' : 'Deduct from Main Balance')
+                                  : (lang == 'bn' ? 'মূল ব্যালেন্সে যোগ হবে' : 'Add to Main Balance'),
+                              style: const TextStyle(
+                                color: AppColors.deepText,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              _affectBalance
+                                  ? (lang == 'bn'
+                                      ? 'পকেট ব্যালেন্সে এই টাকা হিসাব হবে'
+                                      : 'Updates your main pocket balance')
+                                  : (lang == 'bn'
+                                      ? 'শুধু ধার-দেনার তালিকায় থাকবে, মূল ব্যালেন্স বদলাবে না'
+                                      : 'Tracked in Loans only; main balance unchanged'),
+                              style: const TextStyle(color: AppColors.muted, fontSize: 11),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Switch.adaptive(
+                        value: _affectBalance,
+                        activeTrackColor: _type == 'lent' ? AppColors.lent : AppColors.borrow,
+                        onChanged: (val) => setState(() => _affectBalance = val),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 20),
 
                 // Submit Button
                 GestureDetector(

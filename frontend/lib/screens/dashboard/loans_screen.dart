@@ -163,6 +163,7 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
                       final person = loan['personName']?.toString() ?? '';
                       final dueDate = loan['dueDate']?.toString() ?? '';
                       final isFullyPaid = due <= 0;
+                      final affectBalance = loan['affectBalance'] != false;
                       final progressClamped = pct.clamp(0.0, 1.0);
 
                       return Padding(
@@ -205,15 +206,29 @@ class _LoansScreenState extends ConsumerState<LoansScreen> {
                                           ),
                                           const SizedBox(width: 10),
                                           Expanded(
-                                            child: Text(
-                                              person,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                color: AppColors.deepText,
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 15.5,
-                                              ),
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  person,
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                    color: AppColors.deepText,
+                                                    fontWeight: FontWeight.bold,
+                                                    fontSize: 15.5,
+                                                  ),
+                                                ),
+                                                if (!affectBalance)
+                                                  Text(
+                                                    lang == 'bn' ? 'মূল ব্যালেন্সের বাইরে' : 'Outside main balance',
+                                                    style: const TextStyle(
+                                                      color: Color(0xFF6B5C78),
+                                                      fontSize: 10.5,
+                                                      fontWeight: FontWeight.w500,
+                                                    ),
+                                                  ),
+                                              ],
                                             ),
                                           ),
                                         ],

@@ -1,37 +1,50 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/api_service.dart';
 
-final dashboardProvider = FutureProvider<Map<String, dynamic>>((ref) async {
+final dashboardProvider = StreamProvider<Map<String, dynamic>>((ref) {
   final api = ref.read(apiServiceProvider);
-  return await api.getDashboard();
+  return api.streamWithCache<Map<String, dynamic>>('dashboard', () async {
+    final data = await api.getDashboard();
+    return Map<String, dynamic>.from(data);
+  });
 });
 
-final transactionsProvider = FutureProvider<List<dynamic>>((ref) async {
+final transactionsProvider = StreamProvider<List<dynamic>>((ref) {
   final api = ref.read(apiServiceProvider);
-  return await api.getTransactions();
+  return api.streamWithCache<List<dynamic>>('transactions', () async {
+    return await api.getTransactions();
+  });
 });
 
-final loansProvider = FutureProvider<List<dynamic>>((ref) async {
+final loansProvider = StreamProvider<List<dynamic>>((ref) {
   final api = ref.read(apiServiceProvider);
-  return await api.getLoans();
+  return api.streamWithCache<List<dynamic>>('loans', () async {
+    return await api.getLoans();
+  });
 });
 
-final plansProvider = FutureProvider<List<dynamic>>((ref) async {
+final plansProvider = StreamProvider<List<dynamic>>((ref) {
   final api = ref.read(apiServiceProvider);
-  return await api.getPlans();
+  return api.streamWithCache<List<dynamic>>('plans', () async {
+    return await api.getPlans();
+  });
 });
 
-final monthlyTrendProvider = FutureProvider<List<dynamic>>((ref) async {
+final monthlyTrendProvider = StreamProvider<List<dynamic>>((ref) {
   final api = ref.read(apiServiceProvider);
-  return await api.getMonthlyTrend();
+  return api.streamWithCache<List<dynamic>>('monthly_trend', () async {
+    return await api.getMonthlyTrend();
+  });
 });
 
-final categoryBreakdownProvider = FutureProvider.family<List<dynamic>, String>((ref, query) async {
+final categoryBreakdownProvider = StreamProvider.family<List<dynamic>, String>((ref, query) {
   final api = ref.read(apiServiceProvider);
   final parts = query.split(':');
   final month = parts[0];
   final type = parts.length > 1 ? parts[1] : 'expense';
-  return await api.getCategoryBreakdown(month, type: type);
+  return api.streamWithCache<List<dynamic>>('cat_${month}_$type', () async {
+    return await api.getCategoryBreakdown(month, type: type);
+  });
 });
 
 final adminUsersProvider = FutureProvider<List<dynamic>>((ref) async {

@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'api_service.dart';
 
 class AuthService {
   static const String lastActivityKey = 'mypoysha_last_activity_ms';
@@ -82,6 +83,7 @@ class AuthService {
 
   Future<void> logout() async {
     await clearActivityTimestamp();
+    await ApiService.clearAllCache();
     await _supabase.auth.signOut();
   }
 }

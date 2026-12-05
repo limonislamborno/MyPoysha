@@ -7,6 +7,7 @@ import '../../core/translations.dart';
 import '../../core/ui_utils.dart';
 import '../../widgets/glass_container.dart';
 import '../../widgets/advanced_filter_sheet.dart';
+import '../../widgets/add_transaction_sheet.dart';
 
 class TransactionsScreen extends ConsumerStatefulWidget {
   const TransactionsScreen({super.key});
@@ -63,6 +64,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     'loan_repay_expense': {'color': AppColors.expense, 'icon': LucideIcons.handCoins, 'bn': 'ধার শোধ করলাম', 'en': 'Loan repaid by me', 'type': 'expense'},
     'salary': {'color': AppColors.income, 'icon': LucideIcons.briefcase, 'bn': 'বেতন', 'en': 'Salary', 'type': 'income'},
     'business': {'color': AppColors.income, 'icon': LucideIcons.trendingUp, 'bn': 'ব্যবসা', 'en': 'Business', 'type': 'income'},
+    'tada': {'color': AppColors.income, 'icon': LucideIcons.receipt, 'bn': 'টিএ/ডিএ', 'en': 'TA/DA', 'type': 'income'},
     'other_income': {'color': AppColors.income, 'icon': LucideIcons.gift, 'bn': 'অন্যান্য আয়', 'en': 'Other income', 'type': 'income'},
     'loan_taken': {'color': AppColors.income, 'icon': LucideIcons.handCoins, 'bn': 'ধার নেওয়া', 'en': 'Loan taken', 'type': 'income'},
     'loan_repay_income': {'color': AppColors.income, 'icon': LucideIcons.handCoins, 'bn': 'ধার ফেরত পেলাম', 'en': 'Loan repaid to me', 'type': 'income'},
@@ -289,49 +291,77 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                       ? cleanedNote.replaceFirst('Repayment:', 'পরিশোধ:')
                       : cleanedNote;
                   final dateStr = txn['txnDate'] ?? '';
+                  final canEdit = txn['linkedLoanId'] == null && !rawCat.toString().startsWith('prev_month_');
+
+                  void openEdit() {
+                    if (!canEdit) return;
+                    showModalBottomSheet(
+                      context: context,
+                      isScrollControlled: true,
+                      backgroundColor: Colors.transparent,
+                      builder: (_) => AddTransactionSheet(initialTransaction: Map<String, dynamic>.from(txn)),
+                    );
+                  }
 
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 10),
-                    child: GlassContainer(
-                      padding: const EdgeInsets.all(12),
-                      borderRadius: 16,
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 36,
-                            height: 36,
-                            decoration: BoxDecoration(
-                              color: color.withOpacity(0.15),
-                              shape: BoxShape.circle,
+                    child: GestureDetector(
+                      onTap: canEdit ? openEdit : null,
+                      child: GlassContainer(
+                        padding: const EdgeInsets.all(12),
+                        borderRadius: 16,
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                color: color.withOpacity(0.15),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(icon, color: color, size: 16),
                             ),
-                            child: Icon(icon, color: color, size: 16),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(label, style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w600)),
-                                if (note != null && note.toString().isNotEmpty || dateStr.isNotEmpty)
-                                  Padding(
-                                    padding: const EdgeInsets.only(top: 2),
-                                    child: Text(
-                                      '${note != null && note.toString().isNotEmpty ? note : ''}${note != null && note.toString().isNotEmpty && dateStr.isNotEmpty ? " · " : ""}${UiUtils.formatDate(dateStr, lang, format: "MMM d, yyyy")}',
-                                      style: const TextStyle(color: Colors.white60, fontSize: 11),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(label, style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w600)),
+                                  if (note != null && note.toString().isNotEmpty || dateStr.isNotEmpty)
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 2),
+                                      child: Text(
+                                        '${note != null && note.toString().isNotEmpty ? note : ''}${note != null && note.toString().isNotEmpty && dateStr.isNotEmpty ? " · " : ""}${UiUtils.formatDate(dateStr, lang, format: "MMM d, yyyy")}',
+                                        style: const TextStyle(color: Colors.white60, fontSize: 11),
+                                      ),
                                     ),
+                                ],
+                              ),
+                            ),
+                            Text(
+                              '${isIncome ? '+' : '-'}${UiUtils.formatAmount(txn['amount'], lang)}',
+                              style: TextStyle(
+                                color: isIncome ? AppColors.income : AppColors.expense,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                              ),
+                            ),
+                            if (canEdit) ...[
+                              const SizedBox(width: 8),
+                              GestureDetector(
+                                onTap: openEdit,
+                                child: Container(
+                                  padding: const EdgeInsets.all(6),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.16),
+                                    shape: BoxShape.circle,
                                   ),
-                              ],
-                            ),
-                          ),
-                          Text(
-                            '${isIncome ? '+' : '-'}${UiUtils.formatAmount(txn['amount'], lang)}',
-                            style: TextStyle(
-                              color: isIncome ? AppColors.income : AppColors.expense,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                            ),
-                          ),
-                        ],
+                                  child: const Icon(LucideIcons.pencil, color: Colors.white, size: 13),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
                     ),
                   );

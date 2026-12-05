@@ -15,4 +15,5 @@ public class LoanDto {
     private String note;
     private LocalDate loanDate;
     private LocalDate dueDate;
+    private Boolean affectBalance;
 }

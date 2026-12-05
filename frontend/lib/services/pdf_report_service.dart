@@ -24,6 +24,7 @@ class PdfReportService {
     final double netBalance = double.tryParse(statementData['netBalance']?.toString() ?? '0') ?? 0;
 
     final List<dynamic> allTransactions = statementData['transactions'] as List<dynamic>? ?? [];
+    final List<dynamic> outsideBalanceLoans = statementData['outsideBalanceLoans'] as List<dynamic>? ?? [];
 
     final incomeTransactions = allTransactions.where((t) => t['type'] == 'income').toList();
     final expenseTransactions = allTransactions.where((t) => t['type'] == 'expense').toList();
@@ -146,6 +147,36 @@ class PdfReportService {
             boldFont: boldFont,
             lang: lang,
           ),
+
+          if (outsideBalanceLoans.isNotEmpty) ...[
+            pw.SizedBox(height: 24),
+            // ==========================================
+            // SECTION 3: OUTSIDE MAIN BALANCE LOANS
+            // ==========================================
+            _buildSectionHeader(
+              title: lang == 'bn'
+                  ? '৩. মূল ব্যালেন্সের বাইরের ধার-দেনা (Loan Summary)'
+                  : '3. Loan Summary (Outside Main Balance)',
+              accentColor: primaryColor,
+              boldFont: boldFont,
+            ),
+            pw.SizedBox(height: 6),
+            pw.Text(
+              lang == 'bn'
+                  ? 'এই এন্ট্রিগুলো মূল পকেট ব্যালেন্সে যোগ বা বিয়োগ করা হয়নি; শুধু হিসাব রাখার জন্য দেখানো হয়েছে।'
+                  : 'These entries do not affect your Main Pocket Balance and are listed for reference only.',
+              style: pw.TextStyle(font: mainFont, fontSize: 8.5, color: PdfColors.grey600),
+            ),
+            pw.SizedBox(height: 8),
+            _buildOutsideLoansTable(
+              entries: outsideBalanceLoans,
+              primaryColor: primaryColor,
+              lightBg: lightBg,
+              mainFont: mainFont,
+              boldFont: boldFont,
+              lang: lang,
+            ),
+          ],
         ],
       ),
     );
@@ -521,6 +552,81 @@ class PdfReportService {
     );
   }
 
+  static pw.Widget _buildOutsideLoansTable({
+    required List<dynamic> entries,
+    required PdfColor primaryColor,
+    required PdfColor lightBg,
+    required pw.Font mainFont,
+    required pw.Font boldFont,
+    required String lang,
+  }) {
+    return pw.Table(
+      border: pw.TableBorder.all(color: PdfColors.grey300, width: 0.5),
+      columnWidths: {
+        0: const pw.FlexColumnWidth(1.2), // Date
+        1: const pw.FlexColumnWidth(1.9), // Type
+        2: const pw.FlexColumnWidth(2.6), // Person / Note
+        3: const pw.FlexColumnWidth(1.4), // Amount
+        4: const pw.FlexColumnWidth(1.4), // Due
+      },
+      children: [
+        pw.TableRow(
+          decoration: pw.BoxDecoration(color: lightBg),
+          children: [
+            pw.Padding(padding: const pw.EdgeInsets.all(5), child: pw.Text(lang == 'bn' ? 'তারিখ' : 'Date', style: pw.TextStyle(font: boldFont, fontSize: 9))),
+            pw.Padding(padding: const pw.EdgeInsets.all(5), child: pw.Text(lang == 'bn' ? 'ধরন' : 'Type', style: pw.TextStyle(font: boldFont, fontSize: 9))),
+            pw.Padding(padding: const pw.EdgeInsets.all(5), child: pw.Text(lang == 'bn' ? 'ব্যক্তি / বিবরণ' : 'Person / Note', style: pw.TextStyle(font: boldFont, fontSize: 9))),
+            pw.Padding(padding: const pw.EdgeInsets.all(5), child: pw.Text(lang == 'bn' ? 'পরিমাণ (৳)' : 'Amount', textAlign: pw.TextAlign.right, style: pw.TextStyle(font: boldFont, fontSize: 9))),
+            pw.Padding(padding: const pw.EdgeInsets.all(5), child: pw.Text(lang == 'bn' ? 'বাকি (৳)' : 'Due', textAlign: pw.TextAlign.right, style: pw.TextStyle(font: boldFont, fontSize: 9))),
+          ],
+        ),
+        ...entries.map((e) {
+          final date = e['date']?.toString() ?? '';
+          final displayDate = lang == 'bn' ? UiUtils.toBangla(date, 'bn') : date;
+          final kind = e['kind']?.toString() ?? 'loan_given';
+          final typeLabel = _getCategoryName(kind, lang);
+          final person = e['personName']?.toString() ?? '-';
+          final rawNote = e['note']?.toString().trim() ?? '';
+          final noteDisplay = rawNote.isEmpty
+              ? person
+              : (rawNote == 'Repayment'
+                  ? '$person (${lang == 'bn' ? 'পরিশোধ' : 'Repayment'})'
+                  : '$person ($rawNote)');
+          final amt = double.tryParse(e['amount']?.toString() ?? '0') ?? 0;
+          final due = double.tryParse(e['dueAmount']?.toString() ?? '0') ?? 0;
+
+          return pw.TableRow(
+            children: [
+              pw.Padding(padding: const pw.EdgeInsets.all(5), child: pw.Text(displayDate, style: pw.TextStyle(font: mainFont, fontSize: 8.5))),
+              pw.Padding(padding: const pw.EdgeInsets.all(5), child: pw.Text(typeLabel, style: pw.TextStyle(font: mainFont, fontSize: 8.5))),
+              pw.Padding(padding: const pw.EdgeInsets.all(5), child: pw.Text(noteDisplay, style: pw.TextStyle(font: mainFont, fontSize: 8.5))),
+              pw.Padding(
+                padding: const pw.EdgeInsets.all(5),
+                child: pw.Text(
+                  _formatMoney(amt, lang),
+                  textAlign: pw.TextAlign.right,
+                  style: pw.TextStyle(font: boldFont, fontSize: 8.5, color: primaryColor),
+                ),
+              ),
+              pw.Padding(
+                padding: const pw.EdgeInsets.all(5),
+                child: pw.Text(
+                  _formatMoney(due, lang),
+                  textAlign: pw.TextAlign.right,
+                  style: pw.TextStyle(
+                    font: boldFont,
+                    fontSize: 8.5,
+                    color: due > 0 ? PdfColor.fromHex('#C62828') : PdfColor.fromHex('#0F7A59'),
+                  ),
+                ),
+              ),
+            ],
+          );
+        }),
+      ],
+    );
+  }
+
   static pw.Widget _buildSubtotalBar({
     required String label,
     required double amount,
@@ -601,6 +707,7 @@ class PdfReportService {
       'loan_repay_expense': {'bn': 'ধার শোধ করলাম', 'en': 'Loan Repaid (Expense)'},
       'salary': {'bn': 'বেতন', 'en': 'Salary'},
       'business': {'bn': 'ব্যবসা', 'en': 'Business'},
+      'tada': {'bn': 'টিএ/ডিএ', 'en': 'TA/DA'},
       'other_income': {'bn': 'অন্যান্য আয়', 'en': 'Other Income'},
       'loan_taken': {'bn': 'ধার নেওয়া', 'en': 'Loan Taken'},
       'loan_repay_income': {'bn': 'ধার ফেরত পেলাম', 'en': 'Loan Repaid (Income)'},

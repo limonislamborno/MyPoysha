@@ -19,6 +19,7 @@ class RepayLoanSheet extends ConsumerStatefulWidget {
 
 class _RepayLoanSheetState extends ConsumerState<RepayLoanSheet> {
   final _amountController = TextEditingController();
+  bool _affectBalance = true;
   bool _isLoading = false;
   DateTime _selectedDate = DateTime.now();
 
@@ -46,6 +47,7 @@ class _RepayLoanSheetState extends ConsumerState<RepayLoanSheet> {
       final data = {
         'amount': repayAmount,
         'paymentDate': _selectedDate.toIso8601String().split('T')[0],
+        'affectBalance': _affectBalance,
       };
       await ref.read(apiServiceProvider).recordLoanPayment(widget.loan['id'].toString(), data);
       ref.invalidate(dashboardProvider);
@@ -155,26 +157,61 @@ class _RepayLoanSheetState extends ConsumerState<RepayLoanSheet> {
                 ),
                 const SizedBox(height: 16),
 
-                // Transaction Info Text
-                Row(
-                  children: [
-                    Icon(
-                      isLent ? LucideIcons.trendingUp : LucideIcons.trendingDown, 
-                      color: isLent ? AppColors.income : AppColors.expense, 
-                      size: 16
+                // Affect Main Balance Toggle
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.7),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: _affectBalance
+                          ? (isLent ? AppColors.income : AppColors.expense).withValues(alpha: 0.45)
+                          : Colors.black12,
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        isLent ? AppTranslations.t('loanTypeLentInfo', lang) : AppTranslations.t('loanTypeBorrowedInfo', lang),
-                        style: TextStyle(
-                          color: isLent ? AppColors.income : AppColors.expense,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        isLent ? LucideIcons.trendingUp : LucideIcons.trendingDown,
+                        color: _affectBalance
+                            ? (isLent ? AppColors.income : AppColors.expense)
+                            : AppColors.muted,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              isLent
+                                  ? (lang == 'bn' ? 'মূল ব্যালেন্সে যোগ হবে' : 'Add to Main Balance')
+                                  : (lang == 'bn' ? 'মূল ব্যালেন্স থেকে বিয়োগ হবে' : 'Deduct from Main Balance'),
+                              style: const TextStyle(
+                                color: AppColors.deepText,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              _affectBalance
+                                  ? (isLent ? AppTranslations.t('loanTypeLentInfo', lang) : AppTranslations.t('loanTypeBorrowedInfo', lang))
+                                  : (lang == 'bn'
+                                      ? 'শুধু পরিশোধ রেকর্ড হবে, মূল ব্যালেন্স বদলাবে না'
+                                      : 'Records repayment only; main balance unchanged'),
+                              style: const TextStyle(color: AppColors.muted, fontSize: 11),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                  ],
+                      Switch.adaptive(
+                        value: _affectBalance,
+                        activeTrackColor: isLent ? AppColors.income : AppColors.expense,
+                        onChanged: (val) => setState(() => _affectBalance = val),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 16),
 

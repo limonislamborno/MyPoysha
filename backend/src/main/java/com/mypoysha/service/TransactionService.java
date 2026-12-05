@@ -5,8 +5,10 @@ import com.mypoysha.entity.Category;
 import com.mypoysha.entity.Transaction;
 import com.mypoysha.repo.CategoryRepository;
 import com.mypoysha.repo.TransactionRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Comparator;
 import java.util.List;
@@ -30,25 +32,62 @@ public class TransactionService {
     }
 
     public List<TransactionDto> getTransactions(UUID userId) {
-        monthlyCarryoverService.syncMonthlyCarryover(userId);
+        monthlyCarryoverService.ensureCarryoverSynced(userId);
         return transactionRepository.findByUserId(userId).stream()
                 .sorted(Comparator.comparing(Transaction::getTxnDate, Comparator.nullsLast(Comparator.reverseOrder())))
                 .map(this::mapToDto)
                 .collect(Collectors.toList());
     }
 
+    private Category resolveCategory(String categoryId) {
+        return categoryRepository.findById(categoryId).orElseGet(() -> {
+            if ("tada".equals(categoryId)) {
+                return categoryRepository.save(new Category("tada", "income", "টিএ/ডিএ", "TA/DA", "Receipt", "#2FBF9F", false));
+            }
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Category not found: " + categoryId);
+        });
+    }
+
     public TransactionDto createTransaction(UUID userId, TransactionDto dto) {
         Transaction txn = new Transaction();
         txn.setUserId(userId);
         txn.setType(dto.getType());
-        
-        Category category = categoryRepository.findById(dto.getCategoryId())
-            .orElseThrow(() -> new RuntimeException("Category not found"));
-        txn.setCategory(category);
-        
+        txn.setCategory(resolveCategory(dto.getCategoryId()));
         txn.setAmount(dto.getAmount());
         txn.setNote(dto.getNote());
         txn.setTxnDate(dto.getTxnDate());
+
+        Transaction saved = transactionRepository.save(txn);
+        monthlyCarryoverService.syncMonthlyCarryover(userId);
+        return mapToDto(saved);
+    }
+
+    public TransactionDto updateTransaction(UUID id, UUID userId, TransactionDto dto) {
+        Transaction txn = transactionRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Transaction not found"));
+        if (!txn.getUserId().equals(userId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Unauthorized");
+        }
+        if (monthlyCarryoverService.isCarryoverTransaction(txn)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cannot edit automated monthly carryover transaction");
+        }
+        if (txn.getLinkedLoan() != null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cannot edit loan-linked transaction here. Please edit from the Loans tab.");
+        }
+
+        if (dto.getType() != null && !dto.getType().trim().isEmpty()) {
+            txn.setType(dto.getType().trim());
+        }
+        if (dto.getCategoryId() != null && !dto.getCategoryId().trim().isEmpty()) {
+            txn.setCategory(resolveCategory(dto.getCategoryId().trim()));
+        }
+        if (dto.getAmount() != null) {
+            txn.setAmount(dto.getAmount());
+        }
+        txn.setNote(dto.getNote());
+        if (dto.getTxnDate() != null) {
+            txn.setTxnDate(dto.getTxnDate());
+        }
 
         Transaction saved = transactionRepository.save(txn);
         monthlyCarryoverService.syncMonthlyCarryover(userId);

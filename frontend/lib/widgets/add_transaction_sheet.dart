@@ -10,8 +10,9 @@ import '../../providers/dashboard_provider.dart';
 
 class AddTransactionSheet extends ConsumerStatefulWidget {
   final String initialType;
+  final Map<String, dynamic>? initialTransaction;
 
-  const AddTransactionSheet({super.key, this.initialType = 'expense'});
+  const AddTransactionSheet({super.key, this.initialType = 'expense', this.initialTransaction});
 
   @override
   ConsumerState<AddTransactionSheet> createState() => _AddTransactionSheetState();
@@ -26,13 +27,34 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
   DateTime _selectedDate = DateTime.now();
 
   final List<String> _expenseCategories = ['food', 'rent', 'transport', 'bills', 'shopping', 'health', 'education', 'other'];
-  final List<String> _incomeCategories = ['salary', 'business', 'other_income'];
+  final List<String> _incomeCategories = ['salary', 'business', 'tada', 'other_income'];
 
   @override
   void initState() {
     super.initState();
-    _type = widget.initialType == 'income' ? 'income' : 'expense';
-    _categoryId = _type == 'income' ? _incomeCategories.first : _expenseCategories.first;
+    final txn = widget.initialTransaction;
+    if (txn != null) {
+      _type = txn['type']?.toString() == 'income' ? 'income' : 'expense';
+      final validCats = _type == 'income' ? _incomeCategories : _expenseCategories;
+      final rawCat = txn['categoryId']?.toString();
+      _categoryId = (rawCat != null && validCats.contains(rawCat)) ? rawCat : validCats.first;
+
+      final amt = double.tryParse(txn['amount']?.toString() ?? '');
+      if (amt != null) {
+        _amountController.text = amt == amt.truncateToDouble() ? amt.toInt().toString() : amt.toString();
+      }
+      final rawNote = txn['note']?.toString();
+      if (rawNote != null && rawNote.trim().isNotEmpty && rawNote.trim().toLowerCase() != 'null') {
+        _noteController.text = rawNote.trim();
+      }
+      final parsedDate = DateTime.tryParse(txn['txnDate']?.toString() ?? '');
+      if (parsedDate != null) {
+        _selectedDate = parsedDate;
+      }
+    } else {
+      _type = widget.initialType == 'income' ? 'income' : 'expense';
+      _categoryId = _type == 'income' ? _incomeCategories.first : _expenseCategories.first;
+    }
   }
 
   @override
@@ -53,6 +75,7 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
     'other': {'bn': 'অন্যান্য', 'en': 'Other'},
     'salary': {'bn': 'বেতন', 'en': 'Salary'},
     'business': {'bn': 'ব্যবসা', 'en': 'Business'},
+    'tada': {'bn': 'টিএ/ডিএ', 'en': 'TA/DA'},
     'other_income': {'bn': 'অন্যান্য আয়', 'en': 'Other income'},
     'prev_month_income': {'bn': 'গত মাসের ব্যালেন্স', 'en': 'Previous Month Balance'},
     'prev_month_expense': {'bn': 'গত মাসের ঘাটতি', 'en': 'Previous Month Deficit'},
@@ -61,25 +84,34 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
   List<String> get _currentCategories => _type == 'expense' ? _expenseCategories : _incomeCategories;
 
   Future<void> _submit() async {
-    if (_amountController.text.isEmpty) return;
+    final amount = double.tryParse(_amountController.text.trim());
+    if (amount == null || amount <= 0) return;
 
     setState(() => _isLoading = true);
     try {
       final data = {
         'type': _type,
         'categoryId': _categoryId,
-        'amount': double.parse(_amountController.text),
-        'note': _noteController.text,
+        'amount': amount,
+        'note': _noteController.text.trim(),
         'txnDate': _selectedDate.toIso8601String().split('T')[0],
       };
-      await ref.read(apiServiceProvider).createTransaction(data);
+      final isEdit = widget.initialTransaction != null && widget.initialTransaction!['id'] != null;
+      if (isEdit) {
+        await ref.read(apiServiceProvider).updateTransaction(widget.initialTransaction!['id'].toString(), data);
+      } else {
+        await ref.read(apiServiceProvider).createTransaction(data);
+      }
       ref.invalidate(dashboardProvider);
       ref.invalidate(transactionsProvider);
       ref.invalidate(monthlyTrendProvider);
       ref.invalidate(categoryBreakdownProvider);
       if (mounted) {
         Navigator.pop(context);
-        UiUtils.showSuccessPopup(context, AppTranslations.t('saveSuccess', ref.read(languageProvider)));
+        UiUtils.showSuccessPopup(
+          context,
+          AppTranslations.t(isEdit ? 'updateSuccess' : 'saveSuccess', ref.read(languageProvider)),
+        );
       }
     } catch (e) {
       if (mounted) {
@@ -107,6 +139,7 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
   @override
   Widget build(BuildContext context) {
     final lang = ref.watch(languageProvider);
+    final isEdit = widget.initialTransaction != null;
 
     return ClipRRect(
       borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
@@ -131,7 +164,10 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(AppTranslations.t('addTxnTitle', lang), style: const TextStyle(color: AppColors.deepText, fontSize: 19, fontFamily: 'Tiro Bangla', fontWeight: FontWeight.bold)),
+                    Text(
+                      isEdit ? (lang == 'bn' ? 'লেনদেন সম্পাদনা' : 'Edit Transaction') : AppTranslations.t('addTxnTitle', lang),
+                      style: const TextStyle(color: AppColors.deepText, fontSize: 19, fontFamily: 'Tiro Bangla', fontWeight: FontWeight.bold),
+                    ),
                     GestureDetector(
                       onTap: () => Navigator.pop(context),
                       child: const Icon(LucideIcons.x, color: AppColors.muted, size: 20),
@@ -301,7 +337,10 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
                     alignment: Alignment.center,
                     child: _isLoading
                         ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Color(0xFF3B1E00), strokeWidth: 2))
-                        : Text(AppTranslations.t('save', lang), style: const TextStyle(color: Color(0xFF3B1E00), fontSize: 14, fontWeight: FontWeight.bold)),
+                        : Text(
+                            isEdit ? (lang == 'bn' ? 'আপডেট করুন' : 'Update') : AppTranslations.t('save', lang),
+                            style: const TextStyle(color: Color(0xFF3B1E00), fontSize: 14, fontWeight: FontWeight.bold),
+                          ),
                   ),
                 ),
               ],

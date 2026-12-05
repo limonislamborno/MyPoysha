@@ -31,6 +31,7 @@ public class DataSeeder implements CommandLineRunner {
                     
                     new Category("salary", "income", "বেতন", "Salary", "Briefcase", "#2FBF9F", false),
                     new Category("business", "income", "ব্যবসা", "Business", "TrendingUp", "#2FBF9F", false),
+                    new Category("tada", "income", "টিএ/ডিএ", "TA/DA", "Receipt", "#2FBF9F", false),
                     new Category("other_income", "income", "অন্যান্য আয়", "Other income", "Gift", "#2FBF9F", false),
                     new Category("loan_taken", "income", "ধার নেওয়া", "Loan taken", "HandCoins", "#6FA0E8", true),
                     new Category("loan_repay_income", "income", "ধার ফেরত পেলাম", "Loan repaid to me", "HandCoins", "#2FBF9F", true),
@@ -41,6 +42,9 @@ public class DataSeeder implements CommandLineRunner {
             categoryRepository.saveAll(categories);
             System.out.println("Seeded categories into database.");
         } else {
+            if (!categoryRepository.existsById("tada")) {
+                categoryRepository.save(new Category("tada", "income", "টিএ/ডিএ", "TA/DA", "Receipt", "#2FBF9F", false));
+            }
             if (!categoryRepository.existsById("prev_month_income")) {
                 categoryRepository.save(new Category("prev_month_income", "income", "গত মাসের ব্যালেন্স", "Previous Month Balance", "History", "#2FBF9F", true));
             }

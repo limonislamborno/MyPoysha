@@ -144,11 +144,9 @@ class _SetPasswordScreenState extends ConsumerState<SetPasswordScreen> {
                             hintStyle: const TextStyle(color: Colors.black38),
                             prefixIcon: const Icon(LucideIcons.lock, color: Colors.black26),
                             suffixIcon: IconButton(
-                              icon: Icon(
-                                _obscurePass ? LucideIcons.eyeOff : LucideIcons.eye,
-                                color: Colors.black45,
-                                size: 20,
-                              ),
+                              icon: _obscurePass
+                                  ? const Icon(LucideIcons.eyeOff, color: Colors.black45, size: 20)
+                                  : const Icon(LucideIcons.eye, color: Colors.black45, size: 20),
                               onPressed: () => setState(() => _obscurePass = !_obscurePass),
                             ),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
@@ -168,11 +166,9 @@ class _SetPasswordScreenState extends ConsumerState<SetPasswordScreen> {
                             hintStyle: const TextStyle(color: Colors.black38),
                             prefixIcon: const Icon(LucideIcons.lock, color: Colors.black26),
                             suffixIcon: IconButton(
-                              icon: Icon(
-                                _obscureConfirm ? LucideIcons.eyeOff : LucideIcons.eye,
-                                color: Colors.black45,
-                                size: 20,
-                              ),
+                              icon: _obscureConfirm
+                                  ? const Icon(LucideIcons.eyeOff, color: Colors.black45, size: 20)
+                                  : const Icon(LucideIcons.eye, color: Colors.black45, size: 20),
                               onPressed: () => setState(() => _obscureConfirm = !_obscureConfirm),
                             ),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
