@@ -26,8 +26,8 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
   bool _isLoading = false;
   DateTime _selectedDate = DateTime.now();
 
-  final List<String> _expenseCategories = ['food', 'rent', 'transport', 'bills', 'shopping', 'health', 'education', 'other'];
-  final List<String> _incomeCategories = ['salary', 'business', 'tada', 'other_income'];
+  final List<String> _expenseCategories = ['food', 'rent', 'transport', 'bills', 'shopping', 'health', 'education', 'family_support', 'tour', 'personal', 'other'];
+  final List<String> _incomeCategories = ['salary', 'business', 'tada', 'tuition', 'other_income'];
 
   @override
   void initState() {
@@ -72,10 +72,14 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
     'shopping': {'bn': 'কেনাকাটা', 'en': 'Shopping'},
     'health': {'bn': 'স্বাস্থ্য', 'en': 'Health'},
     'education': {'bn': 'শিক্ষা', 'en': 'Education'},
+    'family_support': {'bn': 'বাড়ি / পরিবার', 'en': 'Home / Family'},
+    'tour': {'bn': 'ভ্রমণ / বাড়ি যাওয়া', 'en': 'Tour / Travel'},
+    'personal': {'bn': 'টুকিটাকি / ব্যক্তিগত', 'en': 'Personal / Pocket'},
     'other': {'bn': 'অন্যান্য', 'en': 'Other'},
     'salary': {'bn': 'বেতন', 'en': 'Salary'},
     'business': {'bn': 'ব্যবসা', 'en': 'Business'},
     'tada': {'bn': 'টিএ/ডিএ', 'en': 'TA/DA'},
+    'tuition': {'bn': 'টিউশন', 'en': 'Tuition'},
     'other_income': {'bn': 'অন্যান্য আয়', 'en': 'Other income'},
     'prev_month_income': {'bn': 'গত মাসের ব্যালেন্স', 'en': 'Previous Month Balance'},
     'prev_month_expense': {'bn': 'গত মাসের ঘাটতি', 'en': 'Previous Month Deficit'},

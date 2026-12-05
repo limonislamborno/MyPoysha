@@ -115,6 +115,8 @@ class AppTranslations {
     'savePlan': {'bn': 'পরিকল্পনা সংরক্ষণ করুন', 'en': 'Save plan'},
     'yourPlans': {'bn': 'আপনার পরিকল্পনাগুলো', 'en': 'Your plans'},
     'noPlans': {'bn': 'এখনো কোনো পরিকল্পনা লেখা হয়নি', 'en': 'No plans written yet'},
+    'taskPlanTab': {'bn': 'টাস্ক প্ল্যান', 'en': 'Task Plan'},
+    'sixMonthPlanTab': {'bn': 'পরবর্তী ৬ মাস', 'en': 'Next 6 Months'},
     'advFilterTitle': {'bn': 'বিস্তারিত সার্চ ফিল্টার', 'en': 'Advanced search filters'},
     'categoryLabelMulti': {'bn': 'ক্যাটাগরি (একাধিক বাছাই করা যাবে)', 'en': 'Category (pick multiple)'},
     'dateFrom': {'bn': 'শুরুর তারিখ', 'en': 'From date'},

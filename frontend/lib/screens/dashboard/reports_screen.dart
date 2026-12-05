@@ -590,6 +590,9 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
       case 'shopping': return const Color(0xFFB27FE8);
       case 'health': return const Color(0xFFE87FB0);
       case 'education': return const Color(0xFF2FBF9F);
+      case 'family_support': return const Color(0xFFFB923C);
+      case 'tour': return const Color(0xFF6366F1);
+      case 'personal': return const Color(0xFF06B6D4);
       case 'loanGiven':
       case 'loan_given': return AppColors.lent;
       case 'loanRepayExpense':
@@ -597,6 +600,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
       case 'salary': return const Color(0xFF20C997);
       case 'business': return const Color(0xFF0DCAF0);
       case 'tada': return const Color(0xFF38BDF8);
+      case 'tuition': return const Color(0xFF10B981);
       case 'other_income':
       case 'otherIncome': return const Color(0xFFFFC107);
       case 'loan_taken':
@@ -610,19 +614,19 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
   String _getCategoryLabel(String id, String lang) {
     final bnMap = {
       'food': 'খাবার', 'rent': 'বাসাভাড়া', 'transport': 'যাতায়াত', 'bills': 'বিল',
-      'shopping': 'কেনাকাটা', 'health': 'স্বাস্থ্য', 'education': 'শিক্ষা', 'other': 'অন্যান্য',
+      'shopping': 'কেনাকাটা', 'health': 'স্বাস্থ্য', 'education': 'শিক্ষা', 'family_support': 'বাড়ি / পরিবার', 'tour': 'ভ্রমণ / বাড়ি যাওয়া', 'personal': 'টুকিটাকি / ব্যক্তিগত', 'other': 'অন্যান্য',
       'loanGiven': 'ধার দেওয়া', 'loan_given': 'ধার দেওয়া',
       'loanRepayExpense': 'ধার শোধ করলাম', 'loan_repay_expense': 'ধার শোধ করলাম',
-      'salary': 'বেতন', 'business': 'ব্যবসা', 'tada': 'টিএ/ডিএ', 'other_income': 'অন্যান্য আয়', 'otherIncome': 'অন্যান্য আয়',
+      'salary': 'বেতন', 'business': 'ব্যবসা', 'tada': 'টিএ/ডিএ', 'tuition': 'টিউশন', 'other_income': 'অন্যান্য আয়', 'otherIncome': 'অন্যান্য আয়',
       'loan_taken': 'ধার নেওয়া', 'loanTaken': 'ধার নেওয়া',
       'loan_repay_income': 'ধার ফেরত পেলাম', 'loanRepayIncome': 'ধার ফেরত পেলাম',
     };
     final enMap = {
       'food': 'Food', 'rent': 'Rent', 'transport': 'Transport', 'bills': 'Bills',
-      'shopping': 'Shopping', 'health': 'Health', 'education': 'Education', 'other': 'Other',
+      'shopping': 'Shopping', 'health': 'Health', 'education': 'Education', 'family_support': 'Home / Family', 'tour': 'Tour / Travel', 'personal': 'Personal / Pocket', 'other': 'Other',
       'loanGiven': 'Loan given', 'loan_given': 'Loan given',
       'loanRepayExpense': 'Loan repaid by me', 'loan_repay_expense': 'Loan repaid by me',
-      'salary': 'Salary', 'business': 'Business', 'tada': 'TA/DA', 'other_income': 'Other income', 'otherIncome': 'Other income',
+      'salary': 'Salary', 'business': 'Business', 'tada': 'TA/DA', 'tuition': 'Tuition', 'other_income': 'Other income', 'otherIncome': 'Other income',
       'loan_taken': 'Loan taken', 'loanTaken': 'Loan taken',
       'loan_repay_income': 'Loan repaid to me', 'loanRepayIncome': 'Loan repaid to me',
     };

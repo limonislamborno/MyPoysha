@@ -41,10 +41,15 @@ public class TransactionService {
 
     private Category resolveCategory(String categoryId) {
         return categoryRepository.findById(categoryId).orElseGet(() -> {
-            if ("tada".equals(categoryId)) {
-                return categoryRepository.save(new Category("tada", "income", "টিএ/ডিএ", "TA/DA", "Receipt", "#2FBF9F", false));
-            }
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Category not found: " + categoryId);
+            Category seeded = switch (categoryId) {
+                case "tada" -> new Category("tada", "income", "টিএ/ডিএ", "TA/DA", "Receipt", "#2FBF9F", false);
+                case "tuition" -> new Category("tuition", "income", "টিউশন", "Tuition", "BookOpen", "#2FBF9F", false);
+                case "family_support" -> new Category("family_support", "expense", "বাড়ি / পরিবার", "Home / Family", "HeartHandshake", "#FB923C", false);
+                case "tour" -> new Category("tour", "expense", "ভ্রমণ / বাড়ি যাওয়া", "Tour / Travel", "Compass", "#6366F1", false);
+                case "personal" -> new Category("personal", "expense", "টুকিটাকি / ব্যক্তিগত", "Personal / Pocket", "Coins", "#06B6D4", false);
+                default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Category not found: " + categoryId);
+            };
+            return categoryRepository.save(seeded);
         });
     }
 
